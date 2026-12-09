@@ -194,13 +194,10 @@ readonly class FixtureHelper
     {
         $originalFilePath = $reflectionClass->getFileName();
 
-        // Récupération du chemin sans extension
         $filePathWithoutExt = pathinfo($originalFilePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($originalFilePath, PATHINFO_FILENAME);
 
-        // Nouvelle extension à tester, par exemple ".txt"
         $newExtension = '.yaml';
 
-        // Nouveau chemin avec la nouvelle extension
         $newFilePath = $filePathWithoutExt . $newExtension;
 
         return ['fileExists' => file_exists($newFilePath), 'newFilePath' => $newFilePath];
@@ -210,8 +207,6 @@ readonly class FixtureHelper
     {
         $hasOrmTag = function (?string $doc): bool {
             if (!$doc) return false;
-            // Recherche rapide de tokens classiques Doctrine
-            // @ORM\Entity, @ORM\Column, @Entity, @Column, etc.
             return (bool) preg_match('/@(?:ORM\\\\)?(Entity|Table|Column|Id|GeneratedValue|OneToOne|OneToMany|ManyToOne|ManyToMany)\b/', $doc);
         };
 
@@ -243,7 +238,6 @@ readonly class FixtureHelper
                     if (str_starts_with($name, 'Doctrine\\ORM\\Mapping\\')) {
                         return true;
                     }
-                    // Cas d’alias importé: use Doctrine\ORM\Mapping as ORM;
                     if (preg_match('#(^|\\\\)ORM($|\\\\)#', $name)) {
                         return true;
                     }
@@ -337,10 +331,8 @@ readonly class FixtureHelper
             $path = $this->parameterBag->get('kernel.project_dir') . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR;
             $file = $path . $table . '.csv';
 
-            // Spreadsheet creation
             $spreadsheet = new Spreadsheet();
 
-            // Sheet creation
             $worksheet = $spreadsheet->setActiveSheetIndex(0);
             $worksheet->setTitle(substr($table, 0, 25));
 
@@ -360,8 +352,8 @@ readonly class FixtureHelper
                 }
             }
 
-            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($spreadsheet); // Excel creation
-            $writer->save($file); // File saving
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($spreadsheet);
+            $writer->save($file);
 
             $inputFileType = IOFactory::identify($path . $table . ".csv");
             /** @var Csv $reader */
@@ -416,7 +408,7 @@ readonly class FixtureHelper
 
             if ($nbRows >= 2) {
                 $this->entityManager->getConnection()->executeStatement($sql);
-            }  // Execute native SQL
+            }
 
             if (file_exists($file)) {
                 shell_exec('rm -rf ' . $file);
