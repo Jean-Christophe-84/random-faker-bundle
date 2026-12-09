@@ -2,20 +2,14 @@
 
 namespace RandomFakerBundle\Helper;
 
-use Doctrine\Common\Annotations\AnnotationReader;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\ClassMetadataInfo;
 use Exception;
 use Faker\Factory;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Csv;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use ReflectionAttribute;
 use ReflectionClass;
-use ReflectionException;
-use ReflectionMethod;
-use ReflectionProperty;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -42,18 +36,10 @@ readonly class FixtureHelper
         $dataFields = $data['fields'] ?? [];
         $fields     = [];
 
-        if ($this->hasOrmAnnotations($reflectionClass)) {
-            $type = 'Annotation';
-        } elseif ($this->hasOrmAttributes($reflectionClass)) {
-            $type = 'Attribute';
-        } else {
-            $type = null;
-        }
-
-        if (array_key_exists($fieldName, $dataFields) && $type) {
+        if (array_key_exists($fieldName, $dataFields)) {
             foreach ($dataFields[$fieldName] as $key => $value) {
                 $fields[] = [
-                    'name'       => $this->getNameFaker($key, $type),
+                    'name'       => $this->getNameFaker($key),
                     'nameFaker'  => $key,
                     'parameters' => $value['parameters'] ?? []
                 ];
@@ -63,11 +49,11 @@ readonly class FixtureHelper
         return $fields;
     }
 
-    public function getNameFaker(string $name, string $type): false|string
+    public function getNameFaker(string $name): false|string
     {
         $finder = new Finder();
         $finder->files()
-            ->in(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . $type)
+            ->in(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'Attribute')
             ->name('Faker' . ucfirst($name) . '.php');
 
         $name = '';
@@ -203,69 +189,6 @@ readonly class FixtureHelper
         return ['fileExists' => file_exists($newFilePath), 'newFilePath' => $newFilePath];
     }
 
-    function hasOrmAnnotations(ReflectionClass $reflectionClass): bool
-    {
-        $hasOrmTag = function (?string $doc): bool {
-            if (!$doc) return false;
-            return (bool) preg_match('/@(?:ORM\\\\)?(Entity|Table|Column|Id|GeneratedValue|OneToOne|OneToMany|ManyToOne|ManyToMany)\b/', $doc);
-        };
-
-        if ($hasOrmTag($reflectionClass->getDocComment())) {
-            return true;
-        }
-
-        foreach ($reflectionClass->getProperties(ReflectionProperty::IS_PUBLIC | ReflectionProperty::IS_PROTECTED | ReflectionProperty::IS_PRIVATE) as $prop) {
-            if ($hasOrmTag($prop->getDocComment())) {
-                return true;
-            }
-        }
-
-        foreach ($reflectionClass->getMethods(ReflectionMethod::IS_PUBLIC | ReflectionMethod::IS_PROTECTED | ReflectionMethod::IS_PRIVATE) as $method) {
-            if ($hasOrmTag($method->getDocComment())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    function hasOrmAttributes(ReflectionClass $reflectionClass): bool
-    {
-        $checkAttributes = function (array $attributes): bool {
-            foreach ($attributes as $attribute) {
-                if ($attribute instanceof ReflectionAttribute) {
-                    $name = ltrim($attribute->getName(), '\\');
-                    if (str_starts_with($name, 'Doctrine\\ORM\\Mapping\\')) {
-                        return true;
-                    }
-                    if (preg_match('#(^|\\\\)ORM($|\\\\)#', $name)) {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        };
-
-        if ($checkAttributes($reflectionClass->getAttributes())) {
-            return true;
-        }
-
-        foreach ($reflectionClass->getProperties(ReflectionProperty::IS_PUBLIC | ReflectionProperty::IS_PROTECTED | ReflectionProperty::IS_PRIVATE) as $prop) {
-            if ($checkAttributes($prop->getAttributes())) {
-                return true;
-            }
-        }
-
-        foreach ($reflectionClass->getMethods(ReflectionMethod::IS_PUBLIC | ReflectionMethod::IS_PROTECTED | ReflectionMethod::IS_PRIVATE) as $method) {
-            if ($checkAttributes($method->getAttributes())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public function isAssociationNullable(ReflectionClass $reflectionClass, string $associationName, array $joinColumns): ?bool
     {
         if ($fields = $this->getFields($reflectionClass, $associationName)) {
@@ -300,29 +223,11 @@ readonly class FixtureHelper
         return false;
     }
 
-    /**
-     * @throws ReflectionException
-     */
     public function isGeneratedValue(string $className, string $propertyName): bool
     {
-        $reflectionClass = new ReflectionClass($className);
+        $metadata = $this->entityManager->getClassMetadata($className);
 
-        if ($this->hasOrmAnnotations($reflectionClass)) {
-            $reader             = new AnnotationReader();
-            $reflectionProperty = new ReflectionProperty($className, $propertyName);
-
-            $generatedValue = $reader->getPropertyAnnotation($reflectionProperty, ORM\GeneratedValue::class);
-
-            return $generatedValue !== null;
-        } elseif ($this->hasOrmAttributes($reflectionClass)) {
-            $reflectionProperty = new ReflectionProperty($className, $propertyName);
-
-            $attributes = $reflectionProperty->getAttributes(ORM\GeneratedValue::class);
-
-            return !empty($attributes);
-        } else {
-            return false;
-        }
+        return $metadata->isIdentifier($propertyName) && !$metadata->isIdentifierNatural();
     }
 
     public function loadFixturesFromCSV(OutputInterface $output, string $table, array $datas): void
