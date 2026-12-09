@@ -1,45 +1,47 @@
 {
-  "name": "jean-christophe-84/random-faker-bundle",
-  "type": "symfony-bundle",
-  "description": "Can add automatically fixtures for project",
-  "license": "MIT",
-  "version": "5.0.0",
-  "authors": [
-    {
-      "name": "Jean-Christophe SANNA"
+    "name": "jean-christophe-84/random-faker-bundle",
+    "description": "Symfony bundle generating random Doctrine fixtures with Faker, driven by attributes and YAML files",
+    "license": "MIT",
+    "type": "symfony-bundle",
+    "keywords": [
+        "symfony",
+        "bundle",
+        "fixtures",
+        "faker",
+        "doctrine"
+    ],
+    "authors": [
+        {
+            "name": "Jean-Christophe SANNA"
+        }
+    ],
+    "homepage": "https://github.com/Jean-Christophe-84/random-faker-bundle",
+    "support": {
+        "issues": "https://github.com/Jean-Christophe-84/random-faker-bundle/issues",
+        "source": "https://github.com/Jean-Christophe-84/random-faker-bundle"
+    },
+    "require": {
+        "php": ">=8.1",
+        "doctrine/annotations": "^1.14|^2.0",
+        "doctrine/doctrine-bundle": "^2.10|^3.0",
+        "doctrine/orm": "^2.14|^3.0",
+        "fakerphp/faker": "^1.23",
+        "phpoffice/phpspreadsheet": "^1.29|^2.0|^3.0|^4.0",
+        "symfony/config": "^5.4|^6.4|^7.4|^8.0",
+        "symfony/console": "^5.4|^6.4|^7.4|^8.0",
+        "symfony/dependency-injection": "^5.4|^6.4|^7.4|^8.0",
+        "symfony/finder": "^5.4|^6.4|^7.4|^8.0",
+        "symfony/http-kernel": "^5.4|^6.4|^7.4|^8.0",
+        "symfony/yaml": "^5.4|^6.4|^7.4|^8.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "RandomFakerBundle\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
     }
-  ],
-  "require": {
-    "jean-christophe-84/random-faker-bundle": "5.0.0",
-    "php": "^8.0"
-  },
-  "require-dev": {
-    "doctrine/orm": "^2.0",
-    "fakerphp/faker": "^1.24",
-    "phpoffice/phpspreadsheet": "^4.2",
-    "symfony/console": "^5.0|^6.0",
-    "symfony/dependency-injection": "^5.0|^6.0",
-    "symfony/finder": "^5.0|^6.0",
-    "symfony/framework-bundle": "^5.0|^6.0",
-    "symfony/runtime": "^5.0|^6.0",
-    "symfony/validator": "^5.0|^6.0",
-    "symfony/yaml": "^5.0|^6.0",
-    "doctrine/annotations": "^2.0"
-  },
-  "extra": {
-    "symfony": {
-      "allow-contrib": true
-    }
-  },
-  "config": {
-    "allow-plugins": {
-      "symfony/runtime": true
-    }
-  },
-  "repositories": [
-    {
-      "type": "vcs",
-      "url": "https://github.com/jean-christophe-84/random-faker-bundle.git"
-    }
-  ]
 }
