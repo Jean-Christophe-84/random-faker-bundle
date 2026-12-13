@@ -2,25 +2,23 @@
 
 namespace RandomFakerBundle\Helper;
 
+use DateTimeInterface;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Exception;
 use Faker\Factory;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Reader\Csv;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use ReflectionClass;
+use Stringable;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;
+use Throwable;
 
 class FixtureHelper
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly ParameterBagInterface $parameterBag,
         private readonly string $locale,
     ) {
     }
@@ -265,97 +263,71 @@ class FixtureHelper
         return $metadata->isIdentifier($propertyName) && !$metadata->isIdentifierNatural();
     }
 
-    public function loadFixturesFromCSV(OutputInterface $output, string $table, array $datas): void
+    /**
+     * @param array<int, array<int, mixed>> $datas
+     */
+    public function insertFixtures(OutputInterface $output, string $table, array $datas): void
     {
+        $columns = array_shift($datas);
+
+        if ($columns === null || $datas === []) {
+            return;
+        }
+
+        $connection = $this->entityManager->getConnection();
+        $platform   = $connection->getDatabasePlatform();
+
+        $quotedColumns = array_map(static fn (mixed $column): string => $platform->quoteSingleIdentifier((string) $column), $columns);
+
+        $progressBar = new ProgressBar($output, count($datas));
+        $progressBar->setFormat('debug');
+
+        $connection->beginTransaction();
+
         try {
-            $path = $this->parameterBag->get('kernel.project_dir') . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR;
-            $file = $path . $table . '.csv';
+            foreach ($datas as $row) {
+                $values = [];
+                $types  = [];
 
-            $spreadsheet = new Spreadsheet();
-
-            $worksheet = $spreadsheet->setActiveSheetIndex(0);
-            $worksheet->setTitle(substr($table, 0, 25));
-
-            $columns = range('A', 'Z');
-            for ($i = 1; $i <= 26; ++$i) {
-                $columnsInProgress = range('A', 'Z');
-                foreach ($columnsInProgress as $columnInProgress) {
-                    $columns[] = $columns[$i - 1] . $columnInProgress;
+                foreach (array_keys($quotedColumns) as $index) {
+                    $value    = $this->toDatabaseValue($row[$index] ?? null);
+                    $values[] = $value;
+                    $types[]  = match (true) {
+                        $value === null => ParameterType::NULL,
+                        is_int($value)  => ParameterType::INTEGER,
+                        default         => ParameterType::STRING,
+                    };
                 }
-            }
 
-            foreach ($datas as $key => $data) {
-                $counter = count($data);
+                $connection->executeStatement(
+                    'INSERT INTO ' . $platform->quoteIdentifier($table) . ' (' . implode(', ', $quotedColumns) . ') VALUES (' . implode(', ', array_fill(0, count($values), '?')) . ')',
+                    $values,
+                    $types,
+                );
 
-                for ($i = 0; $i < $counter; ++$i) {
-                    $spreadsheet->getActiveSheet()->setCellValue($columns[$i] . ($key + 1), $data[$i] ?? 'NULL');
-                }
-            }
-
-            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($spreadsheet);
-            $writer->save($file);
-
-            $inputFileType = IOFactory::identify($path . $table . '.csv');
-            /** @var Csv $reader */
-            $reader = IOFactory::createReader($inputFileType);
-            $reader->setDelimiter(',');
-
-            $spreadsheet = $reader->load($path . $table . '.csv');
-            $workSheet   = $spreadsheet->getActiveSheet();
-
-            $nbRows = $workSheet->getHighestRow();
-            if (strlen($workSheet->getHighestColumn()) >= 2) {
-                $columns   = range('A', 'Z');
-                $nbLetters = array_search(substr($workSheet->getHighestColumn(), 0, 1), $columns) + 1;
-                for ($i = 1; $i <= $nbLetters; ++$i) {
-                    $columnsInProgress = $i != $nbLetters ? range('A', 'Z') : range('A', substr($workSheet->getHighestColumn(), -1));
-                    foreach ($columnsInProgress as $columnInProgress) {
-                        $columns[] = $columns[$i - 1] . $columnInProgress;
-                    }
-                }
-            } else {
-                $columns = range('A', $workSheet->getHighestColumn());
-            }
-
-            $progressBar = new ProgressBar($output, $nbRows - 1);
-            $progressBar->setFormat('debug');
-
-            $sql = "INSERT INTO `$table` (";
-
-            $c = 1;
-            foreach ($columns as $column) {
-                $sql .= ($c === count($columns)) ? ' `' . $workSheet->getCell($column . '1')->getValue() . '`)' :
-                    '`' . $workSheet->getCell($column . '1')->getValue() . '`,';
-                ++$c;
-            }
-
-            $sql .= ' VALUES ';
-            for ($row = 2; $row <= $nbRows; ++$row) {
-                $sql .= '(';
-                $c = 1;
-                foreach ($columns as $column) {
-                    if (is_int($workSheet->getCell($column . $row)->getValue()) || $workSheet->getCell($column . $row)->getValue() == 'NULL') {
-                        $sql .= ' ' . $workSheet->getCell($column . $row)->getValue();
-                    } else {
-                        $sql .= ' "' . addslashes((string) $workSheet->getCell($column . $row)->getValue()) . '"';
-                    }
-                    $sql .= ($c === count($columns)) ? ')' : ',';
-                    ++$c;
-                }
-                $sql .= ($row == $nbRows) ? ';' : ',';
                 $progressBar->advance();
             }
 
-            if ($nbRows >= 2) {
-                $this->entityManager->getConnection()->executeStatement($sql);
-            }
+            $connection->commit();
+        } catch (Throwable $exception) {
+            $connection->rollBack();
 
-            if (file_exists($file)) {
-                shell_exec('rm -rf ' . $file);
-            }
-        } catch (Exception $exception) {
-            exit($exception->getMessage());
+            throw $exception;
         }
+
+        $progressBar->finish();
+    }
+
+    private function toDatabaseValue(mixed $value): int|string|null
+    {
+        return match (true) {
+            $value === null, is_int($value), is_string($value) => $value,
+            is_bool($value)                                    => (int) $value,
+            is_float($value)                                   => (string) $value,
+            $value instanceof DateTimeInterface                => $value->format('Y-m-d H:i:s'),
+            $value instanceof Stringable                       => (string) $value,
+            default                                            => (string) json_encode($value),
+        };
     }
 
     /**

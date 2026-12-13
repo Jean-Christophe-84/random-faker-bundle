@@ -157,7 +157,7 @@ class RandomFixturesCommand extends Command
                     }
                 }
 
-                $this->fixtureHelper->loadFixturesFromCSV($output, $entity['table'], $datas);
+                $this->fixtureHelper->insertFixtures($output, $entity['table'], $datas);
 
                 $output->writeln(['']);
                 $output->writeln(['Add random fixtures for table "' . $entity['table'] . '" finished']);
