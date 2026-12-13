@@ -10,7 +10,9 @@ use Attribute;
 readonly class FakerCreditCardNumber
 {
     public function __construct(
-        public ?string $type = null, public bool $formatted = false, public string $separator = '-'
+        public ?string $type = null,
+        public bool $formatted = false,
+        public string $separator = '-'
     ) {
     }
 }

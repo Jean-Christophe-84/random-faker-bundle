@@ -10,7 +10,9 @@ use Attribute;
 readonly class FakerIban
 {
     public function __construct(
-        public ?string $countryCode = null, public string $prefix = '', public ?int $length = null
+        public ?string $countryCode = null,
+        public string $prefix = '',
+        public ?int $length = null
     ) {
     }
 }

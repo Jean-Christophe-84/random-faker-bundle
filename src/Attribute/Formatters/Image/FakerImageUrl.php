@@ -10,8 +10,13 @@ use Attribute;
 readonly class FakerImageUrl
 {
     public function __construct(
-        public int  $width = 640, public int $height = 480, public ?string $category = null, public bool $randomize = true, public ?string $word = null,
-        public bool $gray = false, public string $format = 'png'
+        public int $width = 640,
+        public int $height = 480,
+        public ?string $category = null,
+        public bool $randomize = true,
+        public ?string $word = null,
+        public bool $gray = false,
+        public string $format = 'png'
     ) {
     }
 }

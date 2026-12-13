@@ -41,7 +41,7 @@ readonly class FixtureHelper
                 $fields[] = [
                     'name'       => $this->getNameFaker($key),
                     'nameFaker'  => $key,
-                    'parameters' => $value['parameters'] ?? []
+                    'parameters' => $value['parameters'] ?? [],
                 ];
             }
         }
@@ -83,26 +83,31 @@ readonly class FixtureHelper
                 if ($length) {
                     return $faker->numberBetween(0, $length);
                 }
+
                 return $faker->numberBetween(-2147483648);
             case 'bigint':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
                 }
+
                 return $faker->numberBetween(-9223372036854775808, 9223372036854775807);
             case 'smallint':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
                 }
+
                 return $faker->numberBetween(-32768, 32767);
             case 'string':
                 if ($length) {
                     return $faker->text($length);
                 }
+
                 return $faker->word();
             case 'text':
                 if ($length) {
                     return $faker->text($length);
                 }
+
                 return $faker->text();
             case 'boolean':
                 return $faker->numberBetween(0, 1);
@@ -111,6 +116,7 @@ readonly class FixtureHelper
                 if ($precision) {
                     return $faker->randomFloat($precision);
                 }
+
                 return $faker->randomFloat();
             case 'date':
                 return $faker->date();
@@ -166,7 +172,7 @@ readonly class FixtureHelper
             ClassMetadataInfo::MANY_TO_ONE  => 'ManyToOne',
             ClassMetadataInfo::ONE_TO_MANY  => 'OneToMany',
             ClassMetadataInfo::MANY_TO_MANY => 'ManyToMany',
-            default => '',
+            default                         => '',
         };
     }
 
@@ -236,7 +242,7 @@ readonly class FixtureHelper
             $worksheet->setTitle(substr($table, 0, 25));
 
             $columns = range('A', 'Z');
-            for ($i = 1; $i <= 26; $i++) {
+            for ($i = 1; $i <= 26; ++$i) {
                 $columnsInProgress = range('A', 'Z');
                 foreach ($columnsInProgress as $columnInProgress) {
                     $columns[] = $columns[$i - 1] . $columnInProgress;
@@ -246,27 +252,27 @@ readonly class FixtureHelper
             foreach ($datas as $key => $data) {
                 $counter = count($data);
 
-                for ($i = 0; $i < $counter; $i++) {
-                    $spreadsheet->getActiveSheet()->setCellValue($columns[$i] . ($key + 1), ($data[$i] ?? "NULL"));
+                for ($i = 0; $i < $counter; ++$i) {
+                    $spreadsheet->getActiveSheet()->setCellValue($columns[$i] . ($key + 1), $data[$i] ?? 'NULL');
                 }
             }
 
             $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($spreadsheet);
             $writer->save($file);
 
-            $inputFileType = IOFactory::identify($path . $table . ".csv");
+            $inputFileType = IOFactory::identify($path . $table . '.csv');
             /** @var Csv $reader */
             $reader = IOFactory::createReader($inputFileType);
-            $reader->setDelimiter(",");
+            $reader->setDelimiter(',');
 
-            $spreadsheet = $reader->load($path . $table . ".csv");
+            $spreadsheet = $reader->load($path . $table . '.csv');
             $workSheet   = $spreadsheet->getActiveSheet();
 
             $nbRows = $workSheet->getHighestRow();
             if (strlen($workSheet->getHighestColumn()) >= 2) {
                 $columns   = range('A', 'Z');
                 $nbLetters = array_search(substr($workSheet->getHighestColumn(), 0, 1), $columns) + 1;
-                for ($i = 1; $i <= $nbLetters; $i++) {
+                for ($i = 1; $i <= $nbLetters; ++$i) {
                     $columnsInProgress = $i != $nbLetters ? range('A', 'Z') : range('A', substr($workSheet->getHighestColumn(), -1));
                     foreach ($columnsInProgress as $columnInProgress) {
                         $columns[] = $columns[$i - 1] . $columnInProgress;
@@ -283,25 +289,25 @@ readonly class FixtureHelper
 
             $c = 1;
             foreach ($columns as $column) {
-                $sql .= ($c === count($columns)) ? " `" . $workSheet->getCell($column . '1')->getValue() . "`)" :
-                    "`" . $workSheet->getCell($column . '1')->getValue() . "`,";
-                $c++;
+                $sql .= ($c === count($columns)) ? ' `' . $workSheet->getCell($column . '1')->getValue() . '`)' :
+                    '`' . $workSheet->getCell($column . '1')->getValue() . '`,';
+                ++$c;
             }
 
-            $sql .= " VALUES ";
-            for ($row = 2; $row <= $nbRows; $row++) {
-                $sql .= "(";
-                $c   = 1;
+            $sql .= ' VALUES ';
+            for ($row = 2; $row <= $nbRows; ++$row) {
+                $sql .= '(';
+                $c = 1;
                 foreach ($columns as $column) {
-                    if (is_int($workSheet->getCell($column . $row)->getValue()) || $workSheet->getCell($column . $row)->getValue() == "NULL") {
-                        $sql .= " " . $workSheet->getCell($column . $row)->getValue();
+                    if (is_int($workSheet->getCell($column . $row)->getValue()) || $workSheet->getCell($column . $row)->getValue() == 'NULL') {
+                        $sql .= ' ' . $workSheet->getCell($column . $row)->getValue();
                     } else {
-                        $sql .= " \"" . addslashes((string)$workSheet->getCell($column . $row)->getValue()) . "\"";
+                        $sql .= ' "' . addslashes((string) $workSheet->getCell($column . $row)->getValue()) . '"';
                     }
-                    $sql .= ($c === count($columns)) ? ")" : ",";
-                    $c++;
+                    $sql .= ($c === count($columns)) ? ')' : ',';
+                    ++$c;
                 }
-                $sql .= ($row == $nbRows) ? ";" : ",";
+                $sql .= ($row == $nbRows) ? ';' : ',';
                 $progressBar->advance();
             }
 

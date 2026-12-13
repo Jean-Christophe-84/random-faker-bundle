@@ -41,7 +41,7 @@ class RandomFixturesCommand extends Command
         $uniqueColumns = [];
         $metaData      = $this->entityManager->getMetadataFactory()->getAllMetadata();
 
-        usort($metaData, fn($a, $b): int => strcmp($a->getName(), $b->getName()));
+        usort($metaData, fn ($a, $b): int => strcmp($a->getName(), $b->getName()));
 
         foreach ($metaData as $meta) {
             $reflectionClass = new ReflectionClass($meta->getName());
@@ -54,7 +54,7 @@ class RandomFixturesCommand extends Command
                     'name'         => $reflectionClass->getName(),
                     'records'      => $this->fixtureHelper->getRecords($reflectionClass),
                     'order'        => $this->fixtureHelper->getOrder($reflectionClass),
-                    'table'        => $meta->getTableName()
+                    'table'        => $meta->getTableName(),
                 ];
 
                 foreach ($meta->getAssociationMappings() as $fieldName => $mapping) {
@@ -64,7 +64,7 @@ class RandomFixturesCommand extends Command
                         'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                         'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $joinColumns),
                         'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
-                        'targetEntity' => $mapping['targetEntity']
+                        'targetEntity' => $mapping['targetEntity'],
                     ];
 
                     if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $joinColumns)) {
@@ -79,7 +79,7 @@ class RandomFixturesCommand extends Command
                         'length'         => $meta->getFieldMapping($fieldName)['length'] ?? null,
                         'nullable'       => $meta->getFieldMapping($fieldName)['nullable'] ?? false,
                         'precision'      => $meta->getFieldMapping($fieldName)['precision'] ?? null,
-                        'type'           => $meta->getFieldMapping($fieldName)['type']
+                        'type'           => $meta->getFieldMapping($fieldName)['type'],
                     ];
 
                     if ($meta->getFieldMapping($fieldName)['unique'] ?? false) {
@@ -89,15 +89,15 @@ class RandomFixturesCommand extends Command
             }
         }
 
-        $entities = array_filter($entities, fn(array $item): bool => $item['order'] !== null);
+        $entities = array_filter($entities, fn (array $item): bool => $item['order'] !== null);
 
-        usort($entities, fn(array $a, array $b): int => $a['order'] <=> $b['order']);
+        usort($entities, fn (array $a, array $b): int => $a['order'] <=> $b['order']);
 
         foreach ($entities as $entity) {
             $output->writeln(['Add random fixtures for table "' . $entity['table'] . '"']);
 
             $datas = [];
-            
+
             foreach ($entity['associations'] as $keyAS => $association) {
                 foreach ($association['fields'] as $keyF => $field) {
                     if (isset($field['nameFaker']) && $field['nameFaker'] == 'ignore' && isset($field['parameters']['ignore'])
@@ -137,7 +137,7 @@ class RandomFixturesCommand extends Command
             }
 
             if ($entity['records'] >= 1) {
-                for ($i = 1; $i <= $entity['records']; $i++) {
+                for ($i = 1; $i <= $entity['records']; ++$i) {
                     foreach ($entity['associations'] as $association) {
                         if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadataInfo::MANY_TO_ONE)) {
                             if ($totalNumberEntity = $this->fixtureHelper->getTotalNumberOfEntity($entities, $association['targetEntity'])) {
@@ -208,7 +208,7 @@ class RandomFixturesCommand extends Command
     {
         if ($column['nullable'] && mt_rand(0, 1)) {
             $data = null;
-        } else if (!empty($field)) {
+        } elseif (!empty($field)) {
             if ($parameters === []) {
                 $data = $faker->{'' . $field['nameFaker']}();
             } else {
@@ -223,12 +223,12 @@ class RandomFixturesCommand extends Command
 
             while ($data !== null && in_array($data, $uniqueColumns[$keyC]) && $tentatives < 10) {
                 $data = $column['nullable'] && mt_rand(0, 1) ? null : $faker->{'' . $field['nameFaker']}(...$parameters);
-                $tentatives++;
+                ++$tentatives;
             }
 
             if ($tentatives >= 10) {
                 $output->writeln(['Impossible de générer des fixtures car la colonne ' . $keyC . ' est unique et le système n\'arrive pas à attribuer une valeur différente sur chaque ligne']);
-                die();
+                exit;
             }
         }
 

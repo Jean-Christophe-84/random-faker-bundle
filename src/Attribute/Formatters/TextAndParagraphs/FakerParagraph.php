@@ -10,7 +10,8 @@ use Attribute;
 readonly class FakerParagraph
 {
     public function __construct(
-        public int $nbSentences = 3, public bool $variableNbSentences = true
+        public int $nbSentences = 3,
+        public bool $variableNbSentences = true
     ) {
     }
 }

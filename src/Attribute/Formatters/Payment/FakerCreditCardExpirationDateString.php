@@ -10,7 +10,8 @@ use Attribute;
 readonly class FakerCreditCardExpirationDateString
 {
     public function __construct(
-        public bool $valid = true, public ?string $expirationDateFormat = null
+        public bool $valid = true,
+        public ?string $expirationDateFormat = null
     ) {
     }
 }

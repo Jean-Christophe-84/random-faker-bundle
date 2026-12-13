@@ -10,7 +10,9 @@ use Attribute;
 readonly class FakerRandomFloat
 {
     public function __construct(
-        public ?int $nbMaxDecimals = null, public float $min = 0, public ?float $max = null
+        public ?int $nbMaxDecimals = null,
+        public float $min = 0,
+        public ?float $max = null
     ) {
     }
 }

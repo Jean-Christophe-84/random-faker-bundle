@@ -10,7 +10,9 @@ use Attribute;
 readonly class FakerRandomElements
 {
     public function __construct(
-        public array $array = ['a', 'b', 'c'], public ?int $count = 1, public bool $max = false
+        public array $array = ['a', 'b', 'c'],
+        public ?int $count = 1,
+        public bool $max = false
     ) {
     }
 }
