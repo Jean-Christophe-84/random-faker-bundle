@@ -3,7 +3,7 @@
 namespace RandomFakerBundle\Helper;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Exception;
 use Faker\Factory;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -16,9 +16,9 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;
 
-readonly class FixtureHelper
+class FixtureHelper
 {
-    public function __construct(private EntityManagerInterface $entityManager, private ParameterBagInterface $parameterBag)
+    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly ParameterBagInterface $parameterBag)
     {
     }
 
@@ -47,6 +47,38 @@ readonly class FixtureHelper
         }
 
         return $fields;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return array{type: int, joinColumns: list<array<string, mixed>>}
+     */
+    public function getAssociationMapping(ClassMetadata $metadata, string $associationName): array
+    {
+        $mapping = $metadata->getAssociationMapping($associationName);
+        $data    = $this->mappingToArray($mapping);
+
+        $joinColumns = [];
+        if (is_array($data['joinColumns'] ?? null)) {
+            foreach ($data['joinColumns'] as $joinColumn) {
+                $joinColumn = $this->mappingToArray($joinColumn);
+                $joinColumn['nullable'] ??= true;
+                $joinColumns[] = $joinColumn;
+            }
+        }
+
+        return ['type' => $this->associationType($mapping), 'joinColumns' => $joinColumns];
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return array<string, mixed>
+     */
+    public function getFieldMapping(ClassMetadata $metadata, string $fieldName): array
+    {
+        return $this->mappingToArray($metadata->getFieldMapping($fieldName));
     }
 
     public function getNameFaker(string $name): false|string
@@ -168,11 +200,11 @@ readonly class FixtureHelper
     public function getTypeAssociation(int $association): string
     {
         return match ($association) {
-            ClassMetadataInfo::ONE_TO_ONE   => 'OneToOne',
-            ClassMetadataInfo::MANY_TO_ONE  => 'ManyToOne',
-            ClassMetadataInfo::ONE_TO_MANY  => 'OneToMany',
-            ClassMetadataInfo::MANY_TO_MANY => 'ManyToMany',
-            default                         => '',
+            ClassMetadata::ONE_TO_ONE   => 'OneToOne',
+            ClassMetadata::MANY_TO_ONE  => 'ManyToOne',
+            ClassMetadata::ONE_TO_MANY  => 'OneToMany',
+            ClassMetadata::MANY_TO_MANY => 'ManyToMany',
+            default                     => '',
         };
     }
 
@@ -321,5 +353,35 @@ readonly class FixtureHelper
         } catch (Exception $exception) {
             exit($exception->getMessage());
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mappingToArray(mixed $mapping): array
+    {
+        if (is_object($mapping)) {
+            $mapping = get_object_vars($mapping);
+        }
+
+        $result = [];
+        if (is_array($mapping)) {
+            foreach ($mapping as $key => $value) {
+                $result[(string) $key] = $value;
+            }
+        }
+
+        return $result;
+    }
+
+    private function associationType(mixed $mapping): int
+    {
+        if (is_object($mapping) && method_exists($mapping, 'type')) {
+            $type = $mapping->type();
+        } else {
+            $type = $this->mappingToArray($mapping)['type'] ?? 0;
+        }
+
+        return is_int($type) ? $type : 0;
     }
 }

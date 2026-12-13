@@ -5,10 +5,9 @@ namespace RandomFakerBundle\Command;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\MappingException;
 use Faker\Factory;
-use Override;
 use RandomFakerBundle\Helper\FixtureHelper;
 use ReflectionClass;
 use ReflectionException;
@@ -33,7 +32,6 @@ class RandomFixturesCommand extends Command
      * @throws MappingException
      * @throws ReflectionException
      */
-    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $faker         = Factory::create('fr_FR');
@@ -57,32 +55,34 @@ class RandomFixturesCommand extends Command
                     'table'        => $meta->getTableName(),
                 ];
 
-                foreach ($meta->getAssociationMappings() as $fieldName => $mapping) {
-                    $joinColumns = $mapping['joinColumns'] ?? [];
+                foreach ($meta->getAssociationNames() as $fieldName) {
+                    $mapping = $this->fixtureHelper->getAssociationMapping($meta, $fieldName);
 
                     $entities[$reflectionClass->getShortName()]['associations'][$fieldName] = [
                         'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
-                        'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $joinColumns),
+                        'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $mapping['joinColumns']),
                         'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
-                        'targetEntity' => $mapping['targetEntity'],
+                        'targetEntity' => $meta->getAssociationTargetClass($fieldName),
                     ];
 
-                    if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $joinColumns)) {
+                    if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $mapping['joinColumns'])) {
                         $uniqueColumns[$fieldName] = [];
                     }
                 }
 
                 foreach ($meta->getFieldNames() as $fieldName) {
-                    $entities[$meta->getReflectionClass()->getShortName()]['columns'][$fieldName] = [
+                    $fieldMapping = $this->fixtureHelper->getFieldMapping($meta, $fieldName);
+
+                    $entities[$reflectionClass->getShortName()]['columns'][$fieldName] = [
                         'fields'         => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                         'generatedValue' => $this->fixtureHelper->isGeneratedValue($meta->getName(), $fieldName),
-                        'length'         => $meta->getFieldMapping($fieldName)['length'] ?? null,
-                        'nullable'       => $meta->getFieldMapping($fieldName)['nullable'] ?? false,
-                        'precision'      => $meta->getFieldMapping($fieldName)['precision'] ?? null,
-                        'type'           => $meta->getFieldMapping($fieldName)['type'],
+                        'length'         => $fieldMapping['length'] ?? null,
+                        'nullable'       => $fieldMapping['nullable'] ?? false,
+                        'precision'      => $fieldMapping['precision'] ?? null,
+                        'type'           => $fieldMapping['type'],
                     ];
 
-                    if ($meta->getFieldMapping($fieldName)['unique'] ?? false) {
+                    if ($fieldMapping['unique'] ?? false) {
                         $uniqueColumns[$fieldName] = [];
                     }
                 }
@@ -127,7 +127,7 @@ class RandomFixturesCommand extends Command
             }
 
             foreach ($entity['associations'] as $keyA => $association) {
-                if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadataInfo::MANY_TO_ONE)) {
+                if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE)) {
                     $datas[0][] = $this->fixtureHelper->camelToSnakeCase($keyA) . '_id';
                 }
             }
@@ -139,7 +139,7 @@ class RandomFixturesCommand extends Command
             if ($entity['records'] >= 1) {
                 for ($i = 1; $i <= $entity['records']; ++$i) {
                     foreach ($entity['associations'] as $association) {
-                        if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadataInfo::MANY_TO_ONE)) {
+                        if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE)) {
                             if ($totalNumberEntity = $this->fixtureHelper->getTotalNumberOfEntity($entities, $association['targetEntity'])) {
                                 $datas[$i][] = $association['nullable'] && mt_rand(0, 1) ? null : mt_rand(1, $totalNumberEntity);
                             } else {
