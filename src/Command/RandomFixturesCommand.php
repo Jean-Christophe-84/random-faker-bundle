@@ -62,7 +62,10 @@ class RandomFixturesCommand extends Command
                 foreach ($meta->getAssociationNames() as $fieldName) {
                     $mapping = $this->fixtureHelper->getAssociationMapping($meta, $fieldName);
 
+                    $joinColumnName = $mapping['joinColumns'][0]['name'] ?? null;
+
                     $entities[$reflectionClass->getShortName()]['associations'][$fieldName] = [
+                        'columnName'   => is_string($joinColumnName) ? $joinColumnName : $this->fixtureHelper->camelToSnakeCase($fieldName) . '_id',
                         'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                         'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $mapping['joinColumns']),
                         'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
@@ -78,6 +81,7 @@ class RandomFixturesCommand extends Command
                     $fieldMapping = $this->fixtureHelper->getFieldMapping($meta, $fieldName);
 
                     $entities[$reflectionClass->getShortName()]['columns'][$fieldName] = [
+                        'columnName'     => $meta->getColumnName($fieldName),
                         'fields'         => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                         'generatedValue' => $this->fixtureHelper->isGeneratedValue($meta->getName(), $fieldName),
                         'length'         => $fieldMapping['length'] ?? null,
@@ -132,12 +136,12 @@ class RandomFixturesCommand extends Command
 
             foreach ($entity['associations'] as $keyA => $association) {
                 if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE)) {
-                    $datas[0][] = $this->fixtureHelper->camelToSnakeCase($keyA) . '_id';
+                    $datas[0][] = $association['columnName'];
                 }
             }
 
             foreach ($entity['columns'] as $keyC => $column) {
-                $datas[0][] = $this->fixtureHelper->camelToSnakeCase($keyC);
+                $datas[0][] = $column['columnName'];
             }
 
             if ($entity['records'] >= 1) {
