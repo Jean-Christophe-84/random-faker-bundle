@@ -17,15 +17,14 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
-    name       : 'RandomFixturesCommand',
+    name       : 'fixtures:random',
     description: 'Load random fixtures with Faker',
-    aliases    : ['fixtures:random']
 )]
 class RandomFixturesCommand extends Command
 {
     public function __construct(private readonly EntityManagerInterface $entityManager, private readonly FixtureHelper $fixtureHelper)
     {
-        parent::__construct(AsCommand::class);
+        parent::__construct();
     }
 
     /**
