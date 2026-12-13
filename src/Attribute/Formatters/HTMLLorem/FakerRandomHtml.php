@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Formatters\HTMLLorem;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerRandomHtml
+class FakerRandomHtml
 {
-    public function __construct(public int $maxDepth = 4, public int $maxWidth = 4)
+    public function __construct(public readonly int $maxDepth = 4, public readonly int $maxWidth = 4)
     {
     }
 }

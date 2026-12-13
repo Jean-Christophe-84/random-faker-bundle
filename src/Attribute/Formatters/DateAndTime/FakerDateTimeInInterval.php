@@ -8,12 +8,12 @@ use Attribute;
 use DateTime;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerDateTimeInInterval
+class FakerDateTimeInInterval
 {
     public function __construct(
-        public DateTime|string $date = '-30 years',
-        public string $interval = '+5 days',
-        public ?string $timezone = null
+        public readonly DateTime|string $date = '-30 years',
+        public readonly string $interval = '+5 days',
+        public readonly ?string $timezone = null
     ) {
     }
 }

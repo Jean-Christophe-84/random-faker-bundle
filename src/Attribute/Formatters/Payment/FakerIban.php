@@ -7,12 +7,12 @@ namespace RandomFakerBundle\Attribute\Formatters\Payment;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerIban
+class FakerIban
 {
     public function __construct(
-        public ?string $countryCode = null,
-        public string $prefix = '',
-        public ?int $length = null
+        public readonly ?string $countryCode = null,
+        public readonly string $prefix = '',
+        public readonly ?int $length = null
     ) {
     }
 }

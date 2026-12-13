@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerNullable
+class FakerNullable
 {
-    public function __construct(public ?bool $nullable = null)
+    public function __construct(public readonly ?bool $nullable = null)
     {
     }
 }

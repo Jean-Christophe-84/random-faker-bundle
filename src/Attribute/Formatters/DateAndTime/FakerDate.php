@@ -8,11 +8,11 @@ use Attribute;
 use DateTime;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerDate
+class FakerDate
 {
     public function __construct(
-        public string $format = 'Y-m-d',
-        public DateTime|int|string $max = 'now'
+        public readonly string $format = 'Y-m-d',
+        public readonly DateTime|int|string $max = 'now'
     ) {
     }
 }

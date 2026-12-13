@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Formatters\NumbersAndStrings;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerNumerify
+class FakerNumerify
 {
-    public function __construct(public string $string = '###')
+    public function __construct(public readonly string $string = '###')
     {
     }
 }

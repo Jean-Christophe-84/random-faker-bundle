@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Locales\fr_FR\Person;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerNir
+class FakerNir
 {
-    public function __construct(public ?string $gender = null, public bool $formatted = false)
+    public function __construct(public readonly ?string $gender = null, public readonly bool $formatted = false)
     {
     }
 }

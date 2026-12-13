@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Formatters\NumbersAndStrings;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerRegexify
+class FakerRegexify
 {
-    public function __construct(public string $regex = '')
+    public function __construct(public readonly string $regex = '')
     {
     }
 }

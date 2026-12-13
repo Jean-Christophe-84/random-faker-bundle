@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\AvailableFormatters\Person;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerName
+class FakerName
 {
-    public function __construct(public ?string $gender = null)
+    public function __construct(public readonly ?string $gender = null)
     {
     }
 }

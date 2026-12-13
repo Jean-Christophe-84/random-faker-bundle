@@ -8,11 +8,11 @@ use Attribute;
 use DateTime;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerDateTimeThisYear
+class FakerDateTimeThisYear
 {
     public function __construct(
-        public DateTime|int|string $max = 'now',
-        public ?string $timezone = null
+        public readonly DateTime|int|string $max = 'now',
+        public readonly ?string $timezone = null
     ) {
     }
 }

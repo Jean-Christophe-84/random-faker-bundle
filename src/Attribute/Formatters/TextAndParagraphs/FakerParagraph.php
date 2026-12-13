@@ -7,11 +7,11 @@ namespace RandomFakerBundle\Attribute\Formatters\TextAndParagraphs;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerParagraph
+class FakerParagraph
 {
     public function __construct(
-        public int $nbSentences = 3,
-        public bool $variableNbSentences = true
+        public readonly int $nbSentences = 3,
+        public readonly bool $variableNbSentences = true
     ) {
     }
 }

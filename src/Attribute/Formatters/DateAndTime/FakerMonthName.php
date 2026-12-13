@@ -8,9 +8,9 @@ use Attribute;
 use DateTime;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerMonthName
+class FakerMonthName
 {
-    public function __construct(public DateTime|int|string $max = 'now')
+    public function __construct(public readonly DateTime|int|string $max = 'now')
     {
     }
 }

@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\AvailableFormatters\Address;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerLongitude
+class FakerLongitude
 {
-    public function __construct(public float $min = -180, public float $max = 180)
+    public function __construct(public readonly float $min = -180, public readonly float $max = 180)
     {
     }
 }

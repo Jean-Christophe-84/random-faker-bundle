@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Locales\fr_FR\Payment;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerVat
+class FakerVat
 {
-    public function __construct(public bool $spacedNationalPrefix = true)
+    public function __construct(public readonly bool $spacedNationalPrefix = true)
     {
     }
 }

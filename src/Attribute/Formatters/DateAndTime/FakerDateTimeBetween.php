@@ -8,9 +8,9 @@ use Attribute;
 use DateTime;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerDateTimeBetween
+class FakerDateTimeBetween
 {
-    public function __construct(public DateTime|string $startDate = '-30 years', public DateTime|string $endDate = 'now', public ?string $timezone = null)
+    public function __construct(public readonly DateTime|string $startDate = '-30 years', public readonly DateTime|string $endDate = 'now', public readonly ?string $timezone = null)
     {
     }
 }

@@ -7,9 +7,9 @@ namespace RandomFakerBundle\Attribute\Formatters\Miscellaneous;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
-readonly class FakerBoolean
+class FakerBoolean
 {
-    public function __construct(public int $chanceOfGettingTrue = 50)
+    public function __construct(public readonly int $chanceOfGettingTrue = 50)
     {
     }
 }
