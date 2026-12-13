@@ -1,0 +1,70 @@
+{
+    "name": "jean-christophe-84/random-faker-bundle",
+    "description": "Symfony bundle generating random Doctrine fixtures with Faker, driven by attributes and YAML files",
+    "license": "MIT",
+    "type": "symfony-bundle",
+    "keywords": [
+        "symfony",
+        "bundle",
+        "fixtures",
+        "faker",
+        "doctrine"
+    ],
+    "authors": [
+        {
+            "name": "Jean-Christophe SANNA"
+        }
+    ],
+    "homepage": "https://github.com/Jean-Christophe-84/random-faker-bundle",
+    "support": {
+        "issues": "https://github.com/Jean-Christophe-84/random-faker-bundle/issues",
+        "source": "https://github.com/Jean-Christophe-84/random-faker-bundle"
+    },
+    "require": {
+        "php": ">=8.1",
+        "doctrine/dbal": "^3.6 || ^4.0",
+        "doctrine/orm": "^2.14 || ^3.0",
+        "fakerphp/faker": "^1.23",
+        "symfony/config": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/console": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/dependency-injection": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/finder": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/http-kernel": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/yaml": "^5.4 || ^6.4 || ^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "doctrine/doctrine-bundle": "^2.10 || ^3.0",
+        "ergebnis/composer-normalize": "^2.59",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12.5 || ^13.0",
+        "rector/rector": "^2.9",
+        "symfony/cache": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/framework-bundle": "^5.4 || ^6.4 || ^7.4 || ^8.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "RandomFakerBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "RandomFakerBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "phpstan/extension-installer": true
+        },
+        "audit": {
+            "abandoned": "fail"
+        },
+        "sort-packages": true
+    }
+}

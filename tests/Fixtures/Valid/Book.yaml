@@ -1,0 +1,13 @@
+records: 20
+order: 2
+fields:
+  title:
+    sentence:
+      parameters:
+        nbWords: 3
+  price:
+    nullable:
+      parameters:
+        nullable: false
+  isbn:
+    isbn13:

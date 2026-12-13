@@ -1,0 +1,10 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    bind:
+      string $locale: '%random_faker.locale%'
+
+  RandomFakerBundle\Command\RandomFixturesCommand: ~
+
+  RandomFakerBundle\Helper\FixtureHelper: ~
