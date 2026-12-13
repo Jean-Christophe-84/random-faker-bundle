@@ -3,105 +3,124 @@ RandomFakerBundle
 </h1>
 <div align="center">
 
-[![Dependency](https://img.shields.io/badge/mysql-8.0-green.svg)](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/)
-[![Minimum PHP Version](https://img.shields.io/badge/php-8.4-green)](https://www.php.net/supported-versions.php)
-[![Dependency](https://img.shields.io/badge/symfony-6.4-green.svg)](https://symfony.com/releases)
+[![CI](https://github.com/Jean-Christophe-84/random-faker-bundle/actions/workflows/ci.yml/badge.svg)](https://github.com/Jean-Christophe-84/random-faker-bundle/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/jean-christophe-84/random-faker-bundle.svg)](https://packagist.org/packages/jean-christophe-84/random-faker-bundle)
+[![PHP](https://img.shields.io/packagist/dependency-v/jean-christophe-84/random-faker-bundle/php.svg)](https://www.php.net/supported-versions.php)
+[![Licence](https://img.shields.io/packagist/l/jean-christophe-84/random-faker-bundle.svg)](LICENSE)
 
 </div>
 
-# Bundle Symfony pour les Fixtures avancées
+# Bundle Symfony de fixtures aléatoires
 
-Ce bundle permet de simplifier et d’automatiser la création de fixtures pour les entités Symfony grâce à des attributs personnalisées. Il offre la possibilité de déclencher la génération de fixtures depuis n’importe où dans ton application (controller, commande, script shell, etc...).
+Ce bundle remplit automatiquement la base de données de ton projet Symfony avec des données aléatoires générées par [FakerPHP](https://fakerphp.org/).
 
-## Fonctionnalités
+Il lit le mapping Doctrine de tes entités : chaque colonne reçoit une valeur adaptée à son type, sa longueur, sa précision et ses contraintes (`nullable`, `unique`). Un simple fichier YAML placé à côté de l'entité indique combien de lignes générer, dans quel ordre, et permet de choisir un formateur Faker précis pour un champ.
 
-- **Attributs personnalisés** pour marquer les entités à inclure dans les fixtures.
-- **Commande Symfony** pour générer et charger les fixtures à la demande.
-- **Flexible** : déclenchement possible depuis un controller, une commande, ou même un script shell.
-- **Facile à intégrer** dans tout projet Symfony.
+## Compatibilité
+
+| | Versions |
+|---|---|
+| PHP | 8.1 à 8.5 |
+| Symfony | 5.4, 6.4, 7.4 et 8.x |
+| Doctrine ORM | 2.14+ et 3.x |
+| Bases de données | MySQL / MariaDB, PostgreSQL, SQLite |
+
+Chaque combinaison est vérifiée par l'intégration continue.
 
 ## Installation
 
-Ajoute le bundle à ton projet avec Composer :
+```bash
+composer require --dev jean-christophe-84/random-faker-bundle
+```
 
-	composer require jean-christophe-84/random-faker-bundle
+Le bundle s'appuie sur Doctrine ORM : ton projet doit utiliser `doctrine/doctrine-bundle`.
 
 Active le bundle dans `config/bundles.php` :
 
-	// config/bundles.php
-	return [
-        // ...
-        RandomFakerBundle\RandomFakerBundle::class => ['dev' => true, 'test' => true],
-	];
-
+```php
+return [
+    // ...
+    RandomFakerBundle\RandomFakerBundle::class => ['dev' => true, 'test' => true],
+];
+```
 
 ## Configuration
 
-Aucune configuration obligatoire n’est nécessaire.  
-Tu peux toutefois personnaliser certains comportements via les paramètres du fichier YAML.
+Aucune configuration n'est obligatoire. La locale de Faker se change dans `config/packages/random_faker.yaml` :
+
+```yaml
+random_faker:
+    locale: fr_FR # valeur par défaut
+```
 
 ## Utilisation
 
-### 1. Ajoute un fichier .yaml avec le même nom que ton entité et au même endroit que ton fichier .php
+### 1. Décris les entités à remplir
 
-	// src/Entity/Product.yaml
-    /** Nombre de lignes à générer (obligatoire) */
-    records: 10
-    /** Ordre d'appel (obligatoire : similaire à la fonction "getOrder()" dans les fixtures) */
-    /** Dans le cas où deux entités ont le même ordre, cela prendra les entités par ordre alphabétique */
-    order: 70
-    fields:
-      name: /** nom de la variable dans le fichier .php */
-        name:  /** nom de la fonction dans la librairie FakerPHP */
-      position:
-        numberBetween:
-          parameters: /** Possibilité d'ajouter des paramètres */
-            /** Il faut absolument reprendre le nom de la variable dans la librairie FakerPHP */
-            int1: 0
-            int2: 2147483647
-      extension:
-        ignore: /** Il est possible d'ignore un champ (fonction supplémentaire) */
-          parameters:
-            ignore: true /** Pour cela, il faut mettre le paramètres à true */
-    /** Il est possible de mettre le paramètre "ignore" à "false", mais cela n'aura aucune conséquence car cela permettra de ne pas ignorer le champ (fonction par défaut) */
-      slug:
-        nullable: /** Il est possible de forcer un champ à ne pas être nullable (fonction supplémentaire) */
-          parameters:
-            nullable: false /** Mettre à "false" permet de forcer son remplissage */
-        slug: /** Il est possible d'ajouter plusieurs fonctions "FakerSlug" en l'occurence ici */
+Ajoute un fichier `.yaml` portant le même nom que l'entité, dans le même dossier :
 
-Toutes les fonctions du bundle "fakerphp/faker" sont disponibles
+```yaml
+# src/Entity/Product.yaml
+records: 10   # nombre de lignes à générer
+order: 70     # ordre de génération (obligatoire, sinon l'entité est ignorée)
+fields:
+  name:                 # nom de la propriété dans l'entité
+    name:               # formateur Faker à utiliser
+  position:
+    numberBetween:
+      parameters:       # paramètres transmis au formateur, dans l'ordre
+        min: 0
+        max: 100
+  extension:
+    ignore:             # le champ n'est jamais rempli
+      parameters:
+        ignore: true
+  slug:
+    nullable:           # force le remplissage d'un champ nullable
+      parameters:
+        nullable: false
+    slug:
+```
 
-Dans le cas où vous ne mettez rien sur le champ, il sera automatiquement rempli en fonction des paramètres du champ (voir la fonction "getRandomFaker" dans le helper)
+- Une entité sans fichier YAML, ou sans `order`, n'est pas remplie.
+- Les entités sont générées par `order` croissant. À ordre égal, l'ordre alphabétique des classes s'applique.
+- Les paramètres d'un formateur sont transmis **dans l'ordre où ils sont écrits** : leurs noms servent seulement à la lisibilité.
+- Un champ sans formateur est rempli selon son type Doctrine (`string`, `text`, `integer`, `smallint`, `bigint`, `boolean`, `decimal`, `float`, `date`, `datetime`, `time`, `json`, `guid`, `binary`…), en respectant sa longueur, sa précision et son échelle.
+- Les identifiants générés (`#[ORM\GeneratedValue]`) sont numérotés automatiquement.
 
-Pour le champ généralement appelé "id", s'il possède l'attribut "GeneratedValue", cela générera automatiquement un id. Il n'est donc pas possible de rajouter un attribut Faker.
+### 2. Lance la génération
 
-<span style="color: red; font-size: 16px; font-weight: bold;">Attention aux "UniqueEntity"</span>
-<br/>
-Seuls les champs "unique" sont traités.
-<br/>
-Le "UniqueEntity" n'est pas pris en compte.
-<br/>
-Il est donc conseillé de les traiter à part.
+```bash
+php bin/console fixtures:random
+```
 
-<span style="color: red; font-size: 16px; font-weight: bold;">Attention aux associations</span>
-<br/>
-Seuls les champs "ManyToOne" sont traités.
-<br/>
-Il est donc impératif d'avoir créer l'entité lié avant l'entité courante
-<br/>
-=> Par exemple, si vous avez une entité "Produit" dans laquelle se trouve un champ "Fournisseur" en "ManyToOne", l'ordre mis dans l'entité "Fournisseur" doit être inférieur à celui dans l'entité "Produit"
-<br/>
-Pour les relations "OneToOne" et "ManyToMany", il est conseillé de les traiter à part.
+Les lignes de chaque table sont insérées dans une transaction : en cas d'erreur, la table concernée reste vide et la commande s'arrête avec un code d'échec.
 
+## Formateurs disponibles
 
-### 2. Génère les fixtures
+Les formateurs utilisables sont ceux de FakerPHP qui ont une classe dans [`src/Attribute`](src/Attribute) (par exemple `name`, `sentence`, `email`, `isbn13`, `numberBetween`, `dateTimeBetween`…), classés comme dans la [documentation de FakerPHP](https://fakerphp.org/formatters/). Un formateur absent de cette liste est ignoré.
 
-Utilise la commande Symfony fournie par le bundle pour générer et charger les fixtures :
+Les formateurs propres à une locale (`src/Attribute/Locales/fr_FR` : `siret`, `siren`, `nir`, `department`…) utilisent automatiquement cette locale.
 
-	php bin/console fixtures:random
+## Points d'attention
 
-**Contributions bienvenues !**  
-Si tu rencontres un bug ou veux proposer une amélioration, ouvre une issue ou une pull request.
+**Contraintes d'unicité** : les colonnes et les relations `ManyToOne` marquées `unique` reçoivent des valeurs distinctes. Si le formateur ne peut pas en produire assez (par exemple un booléen unique sur plus de deux lignes), la commande s'arrête avec un message explicite. Les contraintes `UniqueEntity` de Symfony ne sont pas prises en compte.
 
+**Relations** : seules les relations `ManyToOne` sont remplies. L'entité liée doit être générée avant, donc avoir un `order` inférieur : un `Produit` lié à un `Fournisseur` demande un `order` plus petit pour `Fournisseur`. Les relations `OneToOne` et `ManyToMany` sont à traiter à part.
 
+**Identifiants** : les clés étrangères sont tirées entre 1 et le nombre de lignes générées pour l'entité liée. Le bundle suppose donc des identifiants auto-incrémentés et des tables vides au départ.
+
+## Contribuer
+
+Les issues et pull requests sont les bienvenues. Les outils de développement tournent dans Docker :
+
+```bash
+make install   # dépendances
+make qa        # validation Composer, audit, PHP-CS-Fixer, Rector, PHPStan et PHPUnit
+```
+
+Les tests utilisent SQLite par défaut. Pour MySQL ou PostgreSQL, définis `DATABASE_URL`.
+
+## Licence
+
+MIT, voir [LICENSE](LICENSE).
