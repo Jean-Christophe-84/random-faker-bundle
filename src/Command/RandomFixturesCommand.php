@@ -21,7 +21,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * @phpstan-import-type Field from FixtureHelper
  *
- * @phpstan-type Column array{columnName: string, fields: array<int, Field>, generatedValue: bool, length: int|null, nullable: bool, precision: int|null, type: string}
+ * @phpstan-type Column array{columnName: string, fields: array<int, Field>, generatedValue: bool, length: int|null, nullable: bool, precision: int|null, scale: int|null, type: string}
  * @phpstan-type Association array{columnName: string, fields: array<int, Field>, nullable: bool, type: string, targetEntity: string}
  * @phpstan-type Entity array{associations: array<string, Association>, columns: array<string, Column>, name: string, records: int, order: int|null, table: string}
  */
@@ -90,6 +90,7 @@ class RandomFixturesCommand extends Command
                     'length'         => is_int($fieldMapping['length'] ?? null) ? $fieldMapping['length'] : null,
                     'nullable'       => (bool) ($fieldMapping['nullable'] ?? false),
                     'precision'      => is_int($fieldMapping['precision'] ?? null) ? $fieldMapping['precision'] : null,
+                    'scale'          => is_int($fieldMapping['scale'] ?? null) ? $fieldMapping['scale'] : null,
                     'type'           => is_string($fieldMapping['type'] ?? null) ? $fieldMapping['type'] : 'string',
                 ];
 
@@ -290,7 +291,7 @@ class RandomFixturesCommand extends Command
                 return $faker->{$field['nameFaker']}(...$parameters);
             }
 
-            return $this->fixtureHelper->getRandomFaker($column['type'], $column['length'], $column['precision']);
+            return $this->fixtureHelper->getRandomFaker($column['type'], $column['length'], $column['precision'], $column['scale']);
         };
 
         $data = $generate();

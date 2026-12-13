@@ -101,7 +101,7 @@ class FixtureHelper
         return $this->getFixtureConfig($reflectionClass)['order'];
     }
 
-    public function getRandomFaker(string $columnType, ?int $length = null, ?int $precision = null): mixed
+    public function getRandomFaker(string $columnType, ?int $length = null, ?int $precision = null, ?int $scale = null): mixed
     {
         $faker = Factory::create($this->locale);
 
@@ -126,24 +126,24 @@ class FixtureHelper
                 return $faker->numberBetween(-32768, 32767);
             case 'string':
                 if ($length) {
-                    return $faker->text($length);
+                    return $length >= 5 ? $faker->text($length) : $faker->lexify(str_repeat('?', $length));
                 }
 
                 return $faker->word();
             case 'text':
                 if ($length) {
-                    return $faker->text($length);
+                    return $length >= 5 ? $faker->text($length) : $faker->lexify(str_repeat('?', $length));
                 }
 
                 return $faker->text();
             case 'boolean':
-                return $faker->numberBetween(0, 1);
+                return $faker->boolean();
             case 'decimal':
-            case 'float':
-                if ($precision) {
-                    return $faker->randomFloat($precision);
-                }
+                $precision ??= 10;
+                $scale ??= 0;
 
+                return number_format($faker->randomFloat($scale, 0, 10 ** ($precision - $scale) - 10 ** -$scale), $scale, '.', '');
+            case 'float':
                 return $faker->randomFloat();
             case 'date':
                 return $faker->date();
@@ -302,6 +302,7 @@ class FixtureHelper
                     $values[] = $value;
                     $types[]  = match (true) {
                         $value === null => ParameterType::NULL,
+                        is_bool($value) => ParameterType::BOOLEAN,
                         is_int($value)  => ParameterType::INTEGER,
                         default         => ParameterType::STRING,
                     };
@@ -326,15 +327,14 @@ class FixtureHelper
         $progressBar->finish();
     }
 
-    private function toDatabaseValue(mixed $value): int|string|null
+    private function toDatabaseValue(mixed $value): bool|int|string|null
     {
         return match (true) {
-            $value === null, is_int($value), is_string($value) => $value,
-            is_bool($value)                                    => (int) $value,
-            is_float($value)                                   => (string) $value,
-            $value instanceof DateTimeInterface                => $value->format('Y-m-d H:i:s'),
-            $value instanceof Stringable                       => (string) $value,
-            default                                            => (string) json_encode($value),
+            $value === null, is_bool($value), is_int($value), is_string($value) => $value,
+            is_float($value)                                                    => (string) $value,
+            $value instanceof DateTimeInterface                                 => $value->format('Y-m-d H:i:s'),
+            $value instanceof Stringable                                        => (string) $value,
+            default                                                             => (string) json_encode($value),
         };
     }
 
