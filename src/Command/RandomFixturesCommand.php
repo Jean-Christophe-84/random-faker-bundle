@@ -156,15 +156,11 @@ class RandomFixturesCommand extends Command
                 for ($i = 1; $i <= $entity['records']; ++$i) {
                     $datas[$i] = [];
 
-                    foreach ($associations as $association) {
+                    foreach ($associations as $keyA => $association) {
                         if ($association['type'] === $manyToOne) {
                             $totalNumberEntity = $this->fixtureHelper->getTotalNumberOfEntity($entities, $association['targetEntity']);
 
-                            if ($totalNumberEntity) {
-                                $datas[$i][] = $association['nullable'] && mt_rand(0, 1) ? null : mt_rand(1, $totalNumberEntity);
-                            } else {
-                                $datas[$i][] = null;
-                            }
+                            $datas[$i][] = $this->generateAssociationValue($association, (int) $totalNumberEntity, $keyA, $entity['table'] . '.' . $keyA, $uniqueColumns);
                         }
                     }
 
@@ -204,6 +200,38 @@ class RandomFixturesCommand extends Command
         }
 
         return ['ignore' => false, 'nullable' => $nullable, 'fields' => $fields];
+    }
+
+    /**
+     * @param Association                $association
+     * @param array<string, list<mixed>> $uniqueColumns
+     */
+    private function generateAssociationValue(array $association, int $totalNumberEntity, string $keyA, string $uniqueKey, array &$uniqueColumns): ?int
+    {
+        if ($totalNumberEntity < 1 || ($association['nullable'] && mt_rand(0, 1))) {
+            return null;
+        }
+
+        if (!isset($uniqueColumns[$uniqueKey])) {
+            return mt_rand(1, $totalNumberEntity);
+        }
+
+        $used      = $uniqueColumns[$uniqueKey];
+        $available = array_values(array_filter(range(1, $totalNumberEntity), static fn (int $id): bool => !in_array($id, $used, true)));
+
+        if ($available === []) {
+            if ($association['nullable']) {
+                return null;
+            }
+
+            throw new RuntimeException('Impossible de générer des fixtures car la relation ' . $keyA . ' est unique et il n\'y a pas assez de lignes dans l\'entité liée');
+        }
+
+        $id = $available[array_rand($available)];
+
+        $uniqueColumns[$uniqueKey][] = $id;
+
+        return $id;
     }
 
     /**
