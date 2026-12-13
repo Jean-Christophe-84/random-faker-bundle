@@ -82,42 +82,36 @@ readonly class FixtureHelper
             case 'integer':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
-                } else {
-                    return $faker->numberBetween(-2147483648);
                 }
+                return $faker->numberBetween(-2147483648);
             case 'bigint':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
-                } else {
-                    return $faker->numberBetween(-9223372036854775808, 9223372036854775807);
                 }
+                return $faker->numberBetween(-9223372036854775808, 9223372036854775807);
             case 'smallint':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
-                } else {
-                    return $faker->numberBetween(-32768, 32767);
                 }
+                return $faker->numberBetween(-32768, 32767);
             case 'string':
                 if ($length) {
                     return $faker->text($length);
-                } else {
-                    return $faker->word();
                 }
+                return $faker->word();
             case 'text':
                 if ($length) {
                     return $faker->text($length);
-                } else {
-                    return $faker->text();
                 }
+                return $faker->text();
             case 'boolean':
                 return $faker->numberBetween(0, 1);
             case 'decimal':
             case 'float':
                 if ($precision) {
                     return $faker->randomFloat($precision);
-                } else {
-                    return $faker->randomFloat();
                 }
+                return $faker->randomFloat();
             case 'date':
                 return $faker->date();
             case 'datetime':
@@ -289,7 +283,7 @@ readonly class FixtureHelper
 
             $c = 1;
             foreach ($columns as $column) {
-                $sql .= ($c == count($columns)) ? " `" . $workSheet->getCell($column . '1')->getValue() . "`)" :
+                $sql .= ($c === count($columns)) ? " `" . $workSheet->getCell($column . '1')->getValue() . "`)" :
                     "`" . $workSheet->getCell($column . '1')->getValue() . "`,";
                 $c++;
             }
@@ -304,7 +298,7 @@ readonly class FixtureHelper
                     } else {
                         $sql .= " \"" . addslashes((string)$workSheet->getCell($column . $row)->getValue()) . "\"";
                     }
-                    $sql .= ($c == count($columns)) ? ")" : ",";
+                    $sql .= ($c === count($columns)) ? ")" : ",";
                     $c++;
                 }
                 $sql .= ($row == $nbRows) ? ";" : ",";

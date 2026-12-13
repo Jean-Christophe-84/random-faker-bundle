@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace RandomFakerBundle\Attribute\Formatters\DateAndTime;
 
+use DateTime;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
 readonly class FakerUnixTime
 {
-    public function __construct(public \DateTime|int|string $max = 'now')
+    public function __construct(public DateTime|int|string $max = 'now')
     {
     }
 }

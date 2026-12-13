@@ -41,9 +41,7 @@ class RandomFixturesCommand extends Command
         $uniqueColumns = [];
         $metaData      = $this->entityManager->getMetadataFactory()->getAllMetadata();
 
-        usort($metaData, function ($a, $b) {
-            return strcmp($a->getName(), $b->getName());
-        });
+        usort($metaData, fn($a, $b): int => strcmp($a->getName(), $b->getName()));
 
         foreach ($metaData as $meta) {
             $reflectionClass = new ReflectionClass($meta->getName());
@@ -91,13 +89,9 @@ class RandomFixturesCommand extends Command
             }
         }
 
-        $entities = array_filter($entities, function ($item) {
-            return $item['order'] !== null;
-        });
+        $entities = array_filter($entities, fn(array $item): bool => $item['order'] !== null);
 
-        usort($entities, function ($a, $b) {
-            return $a['order'] <=> $b['order'];
-        });
+        usort($entities, fn(array $a, array $b): int => $a['order'] <=> $b['order']);
 
         foreach ($entities as $entity) {
             $output->writeln(['Add random fixtures for table "' . $entity['table'] . '"']);
@@ -169,7 +163,7 @@ class RandomFixturesCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function addDatas($column, $datas, $faker, $keyC, $i, $output, $uniqueColumns): array
+    private function addDatas(array $column, array $datas, $faker, $keyC, int $i, OutputInterface $output, array $uniqueColumns): array
     {
         if ($column['generatedValue']) {
             $datas[$i][] = $i;
@@ -210,12 +204,12 @@ class RandomFixturesCommand extends Command
         return $datas;
     }
 
-    private function getData(array $column, $faker, $keyC, $output, $uniqueColumns = [], $field = [], $parameters = [])
+    private function getData(array $column, $faker, $keyC, OutputInterface $output, array $uniqueColumns = [], $field = [], array $parameters = [])
     {
         if ($column['nullable'] && mt_rand(0, 1)) {
             $data = null;
         } else if (!empty($field)) {
-            if (empty($parameters)) {
+            if ($parameters === []) {
                 $data = $faker->{'' . $field['nameFaker']}();
             } else {
                 $data = $faker->{'' . $field['nameFaker']}(...$parameters);
@@ -238,7 +232,7 @@ class RandomFixturesCommand extends Command
             }
         }
 
-        if ($data !== null && !empty($uniqueColumns) && isset($uniqueColumns[$keyC])) {
+        if ($data !== null && $uniqueColumns !== [] && isset($uniqueColumns[$keyC])) {
             $uniqueColumns[$keyC][] = $data;
         }
 
