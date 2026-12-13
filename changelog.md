@@ -15,6 +15,7 @@ Changelog RandomFakerBundle
 - Noms de tables et de colonnes lus dans le mapping Doctrine
 - Génération des booléens, décimaux, chaînes courtes et colonnes binary / blob
 - Arrêt avec un code d'échec au lieu d'un `exit`
+- Séquences PostgreSQL recalées après insertion, pour que l'application puisse créer des enregistrements ensuite
 
 ## 0.0.1 ()
 

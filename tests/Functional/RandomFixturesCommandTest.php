@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace RandomFakerBundle\Tests\Functional;
 
+use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use RandomFakerBundle\Command\RandomFixturesCommand;
 use RandomFakerBundle\Helper\FixtureHelper;
 use RandomFakerBundle\Tests\Database;
+use RandomFakerBundle\Tests\Fixtures\Valid\Author;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -80,6 +82,20 @@ final class RandomFixturesCommandTest extends TestCase
     public function testShortStringColumnsFitTheirLength(): void
     {
         self::assertSame(0, Database::count($this->entityManager, 'SELECT COUNT(*) FROM author WHERE LENGTH(code) > 3'));
+    }
+
+    public function testApplicationCanInsertAfterTheFixtures(): void
+    {
+        $author            = new Author();
+        $author->name      = 'Nouvel auteur';
+        $author->birthDate = new DateTime('2000-01-01');
+        $author->rating    = '1.00';
+        $author->code      = 'new';
+
+        $this->entityManager->persist($author);
+        $this->entityManager->flush();
+
+        self::assertSame(6, $author->id);
     }
 
     public function testFailsWhenAUniqueRelationCannotBeSatisfied(): void

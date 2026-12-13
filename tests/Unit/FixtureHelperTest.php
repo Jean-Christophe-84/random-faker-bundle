@@ -152,9 +152,9 @@ final class FixtureHelperTest extends TestCase
     public function testInsertsRowsWithConvertedValues(): void
     {
         $this->helper->insertFixtures(new NullOutput(), 'author', [
-            $this->columns(['name', 'active', 'bio', 'birthDate', 'rating', 'code']),
-            ['Alice', true, null, '1990-01-31', '12.50', 'abc'],
-            ['Bob', false, 'Bio', new DateTimeImmutable('1985-06-15 10:00:00'), '1.00', 'def'],
+            $this->columns(['id', 'name', 'active', 'bio', 'birthDate', 'rating', 'code']),
+            [1, 'Alice', true, null, '1990-01-31', '12.50', 'abc'],
+            [2, 'Bob', false, 'Bio', new DateTimeImmutable('1985-06-15 10:00:00'), '1.00', 'def'],
         ]);
 
         $rows = $this->entityManager->getConnection()->fetchAllAssociative('SELECT name, active, bio, rating FROM author ORDER BY name');
@@ -171,9 +171,9 @@ final class FixtureHelperTest extends TestCase
     {
         try {
             $this->helper->insertFixtures(new NullOutput(), 'author', [
-                $this->columns(['name', 'active', 'birthDate', 'rating', 'code']),
-                ['Same', true, '1990-01-31', '1.00', 'abc'],
-                ['Same', true, '1990-01-31', '1.00', 'abc'],
+                $this->columns(['id', 'name', 'active', 'birthDate', 'rating', 'code']),
+                [1, 'Same', true, '1990-01-31', '1.00', 'abc'],
+                [2, 'Same', true, '1990-01-31', '1.00', 'abc'],
             ]);
             self::fail('Une exception était attendue.');
         } catch (Throwable) {

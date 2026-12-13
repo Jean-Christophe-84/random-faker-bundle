@@ -4,6 +4,7 @@ namespace RandomFakerBundle\Helper;
 
 use DateTimeInterface;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Faker\Factory;
@@ -328,6 +329,30 @@ class FixtureHelper
         }
 
         $progressBar->finish();
+    }
+
+    /**
+     * @param class-string $className
+     */
+    public function synchronizeIdentifierSequence(string $className): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $platform   = $connection->getDatabasePlatform();
+        $metadata   = $this->entityManager->getClassMetadata($className);
+
+        if (!$platform instanceof PostgreSQLPlatform || $metadata->isIdentifierNatural() || $metadata->isIdentifierComposite) {
+            return;
+        }
+
+        $quoteStrategy = $this->entityManager->getConfiguration()->getQuoteStrategy();
+        $table         = $quoteStrategy->getTableName($metadata, $platform);
+        $column        = $quoteStrategy->getColumnName($metadata->getSingleIdentifierFieldName(), $metadata, $platform);
+
+        $sequence = $metadata->isIdGeneratorSequence()
+            ? $connection->quote($quoteStrategy->getSequenceName($metadata->sequenceGeneratorDefinition, $metadata, $platform))
+            : 'pg_get_serial_sequence(' . $connection->quote($table) . ', ' . $connection->quote($column) . ')';
+
+        $connection->executeQuery('SELECT setval(' . $sequence . ', (SELECT COALESCE(MAX(' . $column . '), 0) + 1 FROM ' . $table . '), false)');
     }
 
     private function toDatabaseValue(mixed $value): bool|int|string|null

@@ -23,7 +23,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * @phpstan-type Column array{columnName: string, fields: array<int, Field>, generatedValue: bool, length: int|null, nullable: bool, precision: int|null, scale: int|null, type: string}
  * @phpstan-type Association array{columnName: string, fields: array<int, Field>, nullable: bool, type: string, targetEntity: string}
- * @phpstan-type Entity array{associations: array<string, Association>, columns: array<string, Column>, name: string, records: int, order: int|null, table: string}
+ * @phpstan-type Entity array{associations: array<string, Association>, columns: array<string, Column>, name: class-string, records: int, order: int|null, table: string}
  */
 #[AsCommand(
     name       : 'fixtures:random',
@@ -175,6 +175,7 @@ class RandomFixturesCommand extends Command
                 }
 
                 $this->fixtureHelper->insertFixtures($output, $entity['table'], $datas);
+                $this->fixtureHelper->synchronizeIdentifierSequence($entity['name']);
 
                 $output->writeln(['']);
                 $output->writeln(['Add random fixtures for table "' . $entity['table'] . '" finished']);
