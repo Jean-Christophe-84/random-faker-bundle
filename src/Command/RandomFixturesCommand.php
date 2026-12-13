@@ -8,9 +8,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\MappingException;
 use Faker\Factory;
+use Faker\Generator;
 use RandomFakerBundle\Helper\FixtureHelper;
 use ReflectionClass;
 use ReflectionException;
+use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -68,7 +70,7 @@ class RandomFixturesCommand extends Command
                     ];
 
                     if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $mapping['joinColumns'])) {
-                        $uniqueColumns[$fieldName] = [];
+                        $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
                     }
                 }
 
@@ -85,7 +87,7 @@ class RandomFixturesCommand extends Command
                     ];
 
                     if ($fieldMapping['unique'] ?? false) {
-                        $uniqueColumns[$fieldName] = [];
+                        $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
                     }
                 }
             }
@@ -151,7 +153,7 @@ class RandomFixturesCommand extends Command
                     }
 
                     foreach ($entity['columns'] as $keyC => $column) {
-                        $datas = $this->addDatas($column, $datas, $faker, $keyC, $i, $output, $uniqueColumns);
+                        $datas = $this->addDatas($column, $datas, $faker, $keyC, $entity['table'] . '.' . $keyC, $i, $uniqueColumns);
                     }
                 }
 
@@ -165,7 +167,7 @@ class RandomFixturesCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function addDatas(array $column, array $datas, $faker, $keyC, int $i, OutputInterface $output, array $uniqueColumns): array
+    private function addDatas(array $column, array $datas, Generator $faker, string $keyC, string $uniqueKey, int $i, array &$uniqueColumns): array
     {
         if ($column['generatedValue']) {
             $datas[$i][] = $i;
@@ -186,56 +188,56 @@ class RandomFixturesCommand extends Command
                 }
 
                 if (!empty($field['name'])) {
-                    if (str_contains($field['name'], 'Locales') && preg_match('~[\\\\/]Locales[\\\\/]([^\\\\/]+)~', $field['name'], $matches)) {
-                        $faker = Factory::create($matches[1]);
-                    }
-
-                    $data = $this->getData($column, $faker, $keyC, $output, $uniqueColumns, $field, $parameters);
+                    $fieldFaker = $faker;
 
                     if (str_contains($field['name'], 'Locales') && preg_match('~[\\\\/]Locales[\\\\/]([^\\\\/]+)~', $field['name'], $matches)) {
-                        $faker = Factory::create($this->locale);
+                        $fieldFaker = Factory::create($matches[1]);
                     }
+
+                    $data = $this->getData($column, $fieldFaker, $keyC, $uniqueKey, $uniqueColumns, $field, $parameters);
                 }
             }
 
             $datas[$i][] = $data;
         } else {
-            $datas[$i][] = $this->getData($column, $faker, $keyC, $output, $uniqueColumns);
+            $datas[$i][] = $this->getData($column, $faker, $keyC, $uniqueKey, $uniqueColumns);
         }
 
         return $datas;
     }
 
-    private function getData(array $column, $faker, $keyC, OutputInterface $output, array $uniqueColumns = [], $field = [], array $parameters = [])
+    private function getData(array $column, Generator $faker, string $keyC, string $uniqueKey, array &$uniqueColumns, array $field = [], array $parameters = []): mixed
     {
-        if ($column['nullable'] && mt_rand(0, 1)) {
-            $data = null;
-        } elseif (!empty($field)) {
-            if ($parameters === []) {
-                $data = $faker->{'' . $field['nameFaker']}();
-            } else {
-                $data = $faker->{'' . $field['nameFaker']}(...$parameters);
+        $generate = function () use ($column, $faker, $field, $parameters): mixed {
+            if ($column['nullable'] && mt_rand(0, 1)) {
+                return null;
             }
-        } else {
-            $data = $this->fixtureHelper->getRandomFaker($column['type'], $column['length'], $column['precision']);
+
+            if (!empty($field)) {
+                return $faker->{$field['nameFaker']}(...$parameters);
+            }
+
+            return $this->fixtureHelper->getRandomFaker($column['type'], $column['length'], $column['precision']);
+        };
+
+        $data = $generate();
+
+        if (!isset($uniqueColumns[$uniqueKey])) {
+            return $data;
         }
 
-        if (!empty($uniqueColumns[$keyC])) {
-            $tentatives = 0;
+        $attempts = 0;
 
-            while ($data !== null && in_array($data, $uniqueColumns[$keyC]) && $tentatives < 10) {
-                $data = $column['nullable'] && mt_rand(0, 1) ? null : $faker->{'' . $field['nameFaker']}(...$parameters);
-                ++$tentatives;
+        while ($data !== null && in_array($data, $uniqueColumns[$uniqueKey])) {
+            if (++$attempts >= 10) {
+                throw new RuntimeException('Impossible de générer des fixtures car la colonne ' . $keyC . ' est unique et le système n\'arrive pas à attribuer une valeur différente sur chaque ligne');
             }
 
-            if ($tentatives >= 10) {
-                $output->writeln(['Impossible de générer des fixtures car la colonne ' . $keyC . ' est unique et le système n\'arrive pas à attribuer une valeur différente sur chaque ligne']);
-                exit;
-            }
+            $data = $generate();
         }
 
-        if ($data !== null && $uniqueColumns !== [] && isset($uniqueColumns[$keyC])) {
-            $uniqueColumns[$keyC][] = $data;
+        if ($data !== null) {
+            $uniqueColumns[$uniqueKey][] = $data;
         }
 
         return $data;
