@@ -52,6 +52,9 @@ class RandomFixturesCommand extends Command
         $uniqueColumns = [];
         $metaData      = $this->entityManager->getMetadataFactory()->getAllMetadata();
 
+        $platform      = $this->entityManager->getConnection()->getDatabasePlatform();
+        $quoteStrategy = $this->entityManager->getConfiguration()->getQuoteStrategy();
+
         usort($metaData, static fn (ClassMetadata $a, ClassMetadata $b): int => strcmp($a->getName(), $b->getName()));
 
         foreach ($metaData as $meta) {
@@ -64,10 +67,11 @@ class RandomFixturesCommand extends Command
             $associations = [];
             foreach ($meta->getAssociationNames() as $fieldName) {
                 $mapping        = $this->fixtureHelper->getAssociationMapping($meta, $fieldName);
-                $joinColumnName = $mapping['joinColumns'][0]['name'] ?? null;
+                $joinColumn     = $mapping['joinColumns'][0] ?? [];
+                $joinColumnName = is_string($joinColumn['name'] ?? null) ? $joinColumn['name'] : $this->fixtureHelper->camelToSnakeCase($fieldName) . '_id';
 
                 $associations[$fieldName] = [
-                    'columnName'   => is_string($joinColumnName) ? $joinColumnName : $this->fixtureHelper->camelToSnakeCase($fieldName) . '_id',
+                    'columnName'   => ($joinColumn['quoted'] ?? false) === true ? $platform->quoteIdentifier($joinColumnName) : $joinColumnName,
                     'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                     'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $mapping['joinColumns']),
                     'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
@@ -84,7 +88,7 @@ class RandomFixturesCommand extends Command
                 $fieldMapping = $this->fixtureHelper->getFieldMapping($meta, $fieldName);
 
                 $columns[$fieldName] = [
-                    'columnName'     => $meta->getColumnName($fieldName),
+                    'columnName'     => $quoteStrategy->getColumnName($fieldName, $meta, $platform),
                     'fields'         => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
                     'generatedValue' => $this->fixtureHelper->isGeneratedValue($meta->getName(), $fieldName),
                     'length'         => is_int($fieldMapping['length'] ?? null) ? $fieldMapping['length'] : null,
@@ -105,7 +109,7 @@ class RandomFixturesCommand extends Command
                 'name'         => $reflectionClass->getName(),
                 'records'      => $this->fixtureHelper->getRecords($reflectionClass),
                 'order'        => $this->fixtureHelper->getOrder($reflectionClass),
-                'table'        => $meta->getTableName(),
+                'table'        => $quoteStrategy->getTableName($meta, $platform),
             ];
         }
 

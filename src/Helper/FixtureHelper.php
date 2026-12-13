@@ -283,9 +283,8 @@ class FixtureHelper
         }
 
         $connection = $this->entityManager->getConnection();
-        $platform   = $connection->getDatabasePlatform();
 
-        $quotedColumns = array_map(static fn (mixed $column): string => $platform->quoteSingleIdentifier(is_scalar($column) ? (string) $column : ''), $columns);
+        $columns = array_map(static fn (mixed $column): string => is_scalar($column) ? (string) $column : '', $columns);
 
         $progressBar = new ProgressBar($output, count($datas));
         $progressBar->setFormat('debug');
@@ -297,7 +296,7 @@ class FixtureHelper
                 $values = [];
                 $types  = [];
 
-                foreach (array_keys($quotedColumns) as $index) {
+                foreach (array_keys($columns) as $index) {
                     $value    = $this->toDatabaseValue($row[$index] ?? null);
                     $values[] = $value;
                     $types[]  = match (true) {
@@ -309,7 +308,7 @@ class FixtureHelper
                 }
 
                 $connection->executeStatement(
-                    'INSERT INTO ' . $platform->quoteIdentifier($table) . ' (' . implode(', ', $quotedColumns) . ') VALUES (' . implode(', ', array_fill(0, count($values), '?')) . ')',
+                    'INSERT INTO ' . $table . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($values), '?')) . ')',
                     $values,
                     $types,
                 );
