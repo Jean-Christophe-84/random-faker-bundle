@@ -166,9 +166,9 @@ class FixtureHelper
             case 'object':
                 return json_decode(json_encode($faker->randomElement()));
             case 'binary':
-                return implode('', $faker->randomElements(['0', '1'], 16));
+                return $faker->regexify('[01]{16}');
             case 'blob':
-                return implode('', $faker->randomElements(['0', '1'], 32));
+                return $faker->regexify('[01]{32}');
             case 'guid':
                 return $faker->uuid();
             default:
