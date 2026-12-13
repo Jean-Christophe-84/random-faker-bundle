@@ -22,8 +22,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 class RandomFixturesCommand extends Command
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly FixtureHelper $fixtureHelper)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly FixtureHelper $fixtureHelper,
+        private readonly string $locale,
+    ) {
         parent::__construct();
     }
 
@@ -33,7 +36,7 @@ class RandomFixturesCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $faker         = Factory::create('fr_FR');
+        $faker         = Factory::create($this->locale);
         $entities      = [];
         $uniqueColumns = [];
         $metaData      = $this->entityManager->getMetadataFactory()->getAllMetadata();
@@ -190,7 +193,7 @@ class RandomFixturesCommand extends Command
                     $data = $this->getData($column, $faker, $keyC, $output, $uniqueColumns, $field, $parameters);
 
                     if (str_contains($field['name'], 'Locales') && preg_match('~[\\\\/]Locales[\\\\/]([^\\\\/]+)~', $field['name'], $matches)) {
-                        $faker = Factory::create('fr_FR');
+                        $faker = Factory::create($this->locale);
                     }
                 }
             }

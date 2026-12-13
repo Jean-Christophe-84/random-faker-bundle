@@ -18,8 +18,11 @@ use Symfony\Component\Yaml\Yaml;
 
 class FixtureHelper
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly ParameterBagInterface $parameterBag)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ParameterBagInterface $parameterBag,
+        private readonly string $locale,
+    ) {
     }
 
     public function camelToSnakeCase(string $input): string
@@ -108,7 +111,7 @@ class FixtureHelper
 
     public function getRandomFaker(string $columnType, ?int $length = null, ?int $precision = null)
     {
-        $faker = Factory::create('fr_FR');
+        $faker = Factory::create($this->locale);
 
         switch ($columnType) {
             case 'integer':

@@ -11,6 +11,17 @@ class Configuration implements ConfigurationInterface
 {
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        return new TreeBuilder('random_faker');
+        $treeBuilder = new TreeBuilder('random_faker');
+
+        $treeBuilder->getRootNode()
+            ->children()
+                ->scalarNode('locale')
+                    ->defaultValue('fr_FR')
+                    ->cannotBeEmpty()
+                ->end()
+            ->end()
+        ;
+
+        return $treeBuilder;
     }
 }

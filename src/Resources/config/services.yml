@@ -2,11 +2,9 @@ services:
   _defaults:
     autowire: true
     autoconfigure: true
+    bind:
+      string $locale: '%random_faker.locale%'
 
-  RandomFakerBundle\Command\RandomFixturesCommand:
-    autowire: true
-    tags: [ 'console.command' ]
+  RandomFakerBundle\Command\RandomFixturesCommand: ~
 
-  RandomFakerBundle\Helper\FixtureHelper:
-    autowire: true
-    autoconfigure: true
+  RandomFakerBundle\Helper\FixtureHelper: ~

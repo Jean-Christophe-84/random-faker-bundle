@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace RandomFakerBundle\DependencyInjection;
 
 use Symfony\Component\Config\FileLocator;
@@ -11,7 +13,9 @@ class RandomFakerExtension extends Extension
 {
     public function load(array $configs, ContainerBuilder $container): void
     {
-        new Configuration();
+        $config = $this->processConfiguration(new Configuration(), $configs);
+
+        $container->setParameter('random_faker.locale', $config['locale']);
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yml');
