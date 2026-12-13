@@ -32,20 +32,28 @@
         "symfony/yaml": "^5.4 || ^6.4 || ^7.4 || ^8.0"
     },
     "require-dev": {
+        "doctrine/doctrine-bundle": "^2.10 || ^3.0",
         "ergebnis/composer-normalize": "^2.59",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.4",
         "phpstan/phpstan-doctrine": "^2.1",
         "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12.5 || ^13.0",
         "rector/rector": "^2.9",
-        "symfony/cache": "^5.4 || ^6.4 || ^7.4 || ^8.0"
+        "symfony/cache": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/framework-bundle": "^5.4 || ^6.4 || ^7.4 || ^8.0"
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
             "RandomFakerBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "RandomFakerBundle\\Tests\\": "tests/"
         }
     },
     "config": {

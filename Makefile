@@ -6,7 +6,7 @@ DOCKER_RUN = docker run --rm -t -u $(UID):$(GID) -v $(CURDIR):/app -w /app -e CO
 PHP_RUN = $(DOCKER_RUN) php:$(PHP)-cli php
 COMPOSER_RUN = $(DOCKER_RUN) composer:2
 
-.PHONY: install update validate lint cs cs-fix rector rector-fix stan audit normalize qa
+.PHONY: install update validate lint cs cs-fix rector rector-fix stan audit normalize qa test
 
 install:
 	$(COMPOSER_RUN) install --ignore-platform-req=ext-* --no-interaction
@@ -41,4 +41,7 @@ audit:
 normalize:
 	$(COMPOSER_RUN) normalize --dry-run
 
-qa: validate normalize audit lint cs rector stan
+qa: validate normalize audit lint cs rector stan test
+
+test:
+	$(PHP_RUN) vendor/bin/phpunit

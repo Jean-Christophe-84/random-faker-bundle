@@ -3,3 +3,4 @@ parameters:
     phpVersion: 80100
     paths:
         - src
+        - tests
