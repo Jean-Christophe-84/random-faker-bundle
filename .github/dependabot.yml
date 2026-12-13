@@ -2,11 +2,13 @@ version: 2
 updates:
   - package-ecosystem: composer
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     versioning-strategy: increase-if-necessary
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
