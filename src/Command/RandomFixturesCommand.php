@@ -18,6 +18,13 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/**
+ * @phpstan-import-type Field from FixtureHelper
+ *
+ * @phpstan-type Column array{columnName: string, fields: array<int, Field>, generatedValue: bool, length: int|null, nullable: bool, precision: int|null, type: string}
+ * @phpstan-type Association array{columnName: string, fields: array<int, Field>, nullable: bool, type: string, targetEntity: string}
+ * @phpstan-type Entity array{associations: array<string, Association>, columns: array<string, Column>, name: string, records: int, order: int|null, table: string}
+ */
 #[AsCommand(
     name       : 'fixtures:random',
     description: 'Load random fixtures with Faker',
@@ -38,117 +45,122 @@ class RandomFixturesCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $faker         = Factory::create($this->locale);
-        $entities      = [];
+        $faker = Factory::create($this->locale);
+        /** @var array<string, Entity> $entities */
+        $entities = [];
+        /** @var array<string, list<mixed>> $uniqueColumns */
         $uniqueColumns = [];
         $metaData      = $this->entityManager->getMetadataFactory()->getAllMetadata();
 
-        usort($metaData, fn ($a, $b): int => strcmp($a->getName(), $b->getName()));
+        usort($metaData, static fn (ClassMetadata $a, ClassMetadata $b): int => strcmp($a->getName(), $b->getName()));
 
         foreach ($metaData as $meta) {
             $reflectionClass = new ReflectionClass($meta->getName());
-            $yamlFile        = $this->fixtureHelper->getYamlFile($reflectionClass);
 
-            if ($yamlFile['fileExists']) {
-                $entities[$reflectionClass->getShortName()] = [
-                    'associations' => [],
-                    'columns'      => [],
-                    'name'         => $reflectionClass->getName(),
-                    'records'      => $this->fixtureHelper->getRecords($reflectionClass),
-                    'order'        => $this->fixtureHelper->getOrder($reflectionClass),
-                    'table'        => $meta->getTableName(),
+            if (!$this->fixtureHelper->getYamlFile($reflectionClass)['fileExists']) {
+                continue;
+            }
+
+            $associations = [];
+            foreach ($meta->getAssociationNames() as $fieldName) {
+                $mapping        = $this->fixtureHelper->getAssociationMapping($meta, $fieldName);
+                $joinColumnName = $mapping['joinColumns'][0]['name'] ?? null;
+
+                $associations[$fieldName] = [
+                    'columnName'   => is_string($joinColumnName) ? $joinColumnName : $this->fixtureHelper->camelToSnakeCase($fieldName) . '_id',
+                    'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
+                    'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $mapping['joinColumns']),
+                    'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
+                    'targetEntity' => $meta->getAssociationTargetClass($fieldName),
                 ];
 
-                foreach ($meta->getAssociationNames() as $fieldName) {
-                    $mapping = $this->fixtureHelper->getAssociationMapping($meta, $fieldName);
-
-                    $joinColumnName = $mapping['joinColumns'][0]['name'] ?? null;
-
-                    $entities[$reflectionClass->getShortName()]['associations'][$fieldName] = [
-                        'columnName'   => is_string($joinColumnName) ? $joinColumnName : $this->fixtureHelper->camelToSnakeCase($fieldName) . '_id',
-                        'fields'       => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
-                        'nullable'     => $this->fixtureHelper->isAssociationNullable($reflectionClass, $fieldName, $mapping['joinColumns']),
-                        'type'         => $this->fixtureHelper->getTypeAssociation($mapping['type']),
-                        'targetEntity' => $meta->getAssociationTargetClass($fieldName),
-                    ];
-
-                    if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $mapping['joinColumns'])) {
-                        $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
-                    }
-                }
-
-                foreach ($meta->getFieldNames() as $fieldName) {
-                    $fieldMapping = $this->fixtureHelper->getFieldMapping($meta, $fieldName);
-
-                    $entities[$reflectionClass->getShortName()]['columns'][$fieldName] = [
-                        'columnName'     => $meta->getColumnName($fieldName),
-                        'fields'         => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
-                        'generatedValue' => $this->fixtureHelper->isGeneratedValue($meta->getName(), $fieldName),
-                        'length'         => $fieldMapping['length'] ?? null,
-                        'nullable'       => $fieldMapping['nullable'] ?? false,
-                        'precision'      => $fieldMapping['precision'] ?? null,
-                        'type'           => $fieldMapping['type'],
-                    ];
-
-                    if ($fieldMapping['unique'] ?? false) {
-                        $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
-                    }
+                if ($this->fixtureHelper->isAssociationUnique($reflectionClass, $fieldName, $mapping['joinColumns'])) {
+                    $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
                 }
             }
+
+            $columns = [];
+            foreach ($meta->getFieldNames() as $fieldName) {
+                $fieldMapping = $this->fixtureHelper->getFieldMapping($meta, $fieldName);
+
+                $columns[$fieldName] = [
+                    'columnName'     => $meta->getColumnName($fieldName),
+                    'fields'         => $this->fixtureHelper->getFields($reflectionClass, $fieldName),
+                    'generatedValue' => $this->fixtureHelper->isGeneratedValue($meta->getName(), $fieldName),
+                    'length'         => is_int($fieldMapping['length'] ?? null) ? $fieldMapping['length'] : null,
+                    'nullable'       => (bool) ($fieldMapping['nullable'] ?? false),
+                    'precision'      => is_int($fieldMapping['precision'] ?? null) ? $fieldMapping['precision'] : null,
+                    'type'           => is_string($fieldMapping['type'] ?? null) ? $fieldMapping['type'] : 'string',
+                ];
+
+                if ($fieldMapping['unique'] ?? false) {
+                    $uniqueColumns[$meta->getTableName() . '.' . $fieldName] = [];
+                }
+            }
+
+            $entities[$reflectionClass->getShortName()] = [
+                'associations' => $associations,
+                'columns'      => $columns,
+                'name'         => $reflectionClass->getName(),
+                'records'      => $this->fixtureHelper->getRecords($reflectionClass),
+                'order'        => $this->fixtureHelper->getOrder($reflectionClass),
+                'table'        => $meta->getTableName(),
+            ];
         }
 
-        $entities = array_filter($entities, fn (array $item): bool => $item['order'] !== null);
+        $entities = array_filter($entities, static fn (array $item): bool => $item['order'] !== null);
 
-        usort($entities, fn (array $a, array $b): int => $a['order'] <=> $b['order']);
+        usort($entities, static fn (array $a, array $b): int => $a['order'] <=> $b['order']);
+
+        $manyToOne = $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE);
 
         foreach ($entities as $entity) {
             $output->writeln(['Add random fixtures for table "' . $entity['table'] . '"']);
 
-            $datas = [];
+            $associations = [];
+            foreach ($entity['associations'] as $key => $association) {
+                $options = $this->readFieldOptions($association['fields']);
 
-            foreach ($entity['associations'] as $keyAS => $association) {
-                foreach ($association['fields'] as $keyF => $field) {
-                    if (isset($field['nameFaker']) && $field['nameFaker'] == 'ignore' && isset($field['parameters']['ignore'])
-                        && $field['parameters']['ignore'] === true
-                    ) {
-                        unset($entity['associations'][$keyAS]);
-                    }
-                    if (isset($field['nameFaker']) && $field['nameFaker'] == 'nullable' && isset($field['parameters']['nullable'])) {
-                        $entity['associations'][$keyAS]['nullable'] = $field['parameters']['nullable'];
-                        unset($entity['associations'][$keyAS]['fields'][$keyF]);
-                    }
+                if (!$options['ignore']) {
+                    $association['fields']   = $options['fields'];
+                    $association['nullable'] = $options['nullable'] ?? $association['nullable'];
+                    $associations[$key]      = $association;
                 }
             }
 
-            foreach ($entity['columns'] as $keyC => $column) {
-                foreach ($column['fields'] as $keyA => $field) {
-                    if (isset($field['nameFaker']) && $field['nameFaker'] == 'ignore' && isset($field['parameters']['ignore'])
-                        && $field['parameters']['ignore'] === true
-                    ) {
-                        unset($entity['columns'][$keyC]);
-                    }
-                    if (isset($field['nameFaker']) && $field['nameFaker'] == 'nullable' && isset($field['parameters']['nullable'])) {
-                        $entity['columns'][$keyC]['nullable'] = $field['parameters']['nullable'];
-                        unset($entity['columns'][$keyC]['fields'][$keyA]);
-                    }
+            $columns = [];
+            foreach ($entity['columns'] as $key => $column) {
+                $options = $this->readFieldOptions($column['fields']);
+
+                if (!$options['ignore']) {
+                    $column['fields']   = $options['fields'];
+                    $column['nullable'] = $options['nullable'] ?? $column['nullable'];
+                    $columns[$key]      = $column;
                 }
             }
 
-            foreach ($entity['associations'] as $keyA => $association) {
-                if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE)) {
+            /** @var array<int, array<int, mixed>> $datas */
+            $datas = [[]];
+
+            foreach ($associations as $association) {
+                if ($association['type'] === $manyToOne) {
                     $datas[0][] = $association['columnName'];
                 }
             }
 
-            foreach ($entity['columns'] as $keyC => $column) {
+            foreach ($columns as $column) {
                 $datas[0][] = $column['columnName'];
             }
 
             if ($entity['records'] >= 1) {
                 for ($i = 1; $i <= $entity['records']; ++$i) {
-                    foreach ($entity['associations'] as $association) {
-                        if ($association['type'] == $this->fixtureHelper->getTypeAssociation(ClassMetadata::MANY_TO_ONE)) {
-                            if ($totalNumberEntity = $this->fixtureHelper->getTotalNumberOfEntity($entities, $association['targetEntity'])) {
+                    $datas[$i] = [];
+
+                    foreach ($associations as $association) {
+                        if ($association['type'] === $manyToOne) {
+                            $totalNumberEntity = $this->fixtureHelper->getTotalNumberOfEntity($entities, $association['targetEntity']);
+
+                            if ($totalNumberEntity) {
                                 $datas[$i][] = $association['nullable'] && mt_rand(0, 1) ? null : mt_rand(1, $totalNumberEntity);
                             } else {
                                 $datas[$i][] = null;
@@ -156,8 +168,8 @@ class RandomFixturesCommand extends Command
                         }
                     }
 
-                    foreach ($entity['columns'] as $keyC => $column) {
-                        $datas = $this->addDatas($column, $datas, $faker, $keyC, $entity['table'] . '.' . $keyC, $i, $uniqueColumns);
+                    foreach ($columns as $keyC => $column) {
+                        $datas[$i][] = $this->generateValue($column, $faker, $keyC, $entity['table'] . '.' . $keyC, $i, $uniqueColumns);
                     }
                 }
 
@@ -171,53 +183,82 @@ class RandomFixturesCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function addDatas(array $column, array $datas, Generator $faker, string $keyC, string $uniqueKey, int $i, array &$uniqueColumns): array
+    /**
+     * @param array<int, Field> $fields
+     *
+     * @return array{ignore: bool, nullable: bool|null, fields: array<int, Field>}
+     */
+    private function readFieldOptions(array $fields): array
     {
-        if ($column['generatedValue']) {
-            $datas[$i][] = $i;
-        } elseif (!empty($column['fields'])) {
-            $parameters = [];
-            $data       = '';
+        $nullable = null;
 
-            foreach ($column['fields'] as $field) {
-                if (!empty($field['parameters'])) {
-                    foreach ($field['parameters'] as $parameter) {
-                        if ($parameter instanceof DateTimeImmutable) {
-                            $today     = new DateTime();
-                            $interval  = $today->diff($parameter);
-                            $parameter = $interval->format('%R%a') . ' days';
-                        }
-                        $parameters[] = $parameter;
-                    }
-                }
-
-                if (!empty($field['name'])) {
-                    $fieldFaker = $faker;
-
-                    if (str_contains($field['name'], 'Locales') && preg_match('~[\\\\/]Locales[\\\\/]([^\\\\/]+)~', $field['name'], $matches)) {
-                        $fieldFaker = Factory::create($matches[1]);
-                    }
-
-                    $data = $this->getData($column, $fieldFaker, $keyC, $uniqueKey, $uniqueColumns, $field, $parameters);
-                }
+        foreach ($fields as $index => $field) {
+            if ($field['nameFaker'] === 'ignore' && ($field['parameters']['ignore'] ?? null) === true) {
+                return ['ignore' => true, 'nullable' => null, 'fields' => []];
             }
 
-            $datas[$i][] = $data;
-        } else {
-            $datas[$i][] = $this->getData($column, $faker, $keyC, $uniqueKey, $uniqueColumns);
+            if ($field['nameFaker'] === 'nullable' && isset($field['parameters']['nullable'])) {
+                $nullable = (bool) $field['parameters']['nullable'];
+                unset($fields[$index]);
+            }
         }
 
-        return $datas;
+        return ['ignore' => false, 'nullable' => $nullable, 'fields' => $fields];
     }
 
-    private function getData(array $column, Generator $faker, string $keyC, string $uniqueKey, array &$uniqueColumns, array $field = [], array $parameters = []): mixed
+    /**
+     * @param Column                     $column
+     * @param array<string, list<mixed>> $uniqueColumns
+     */
+    private function generateValue(array $column, Generator $faker, string $keyC, string $uniqueKey, int $i, array &$uniqueColumns): mixed
+    {
+        if ($column['generatedValue']) {
+            return $i;
+        }
+
+        if ($column['fields'] === []) {
+            return $this->getData($column, $faker, $keyC, $uniqueKey, $uniqueColumns);
+        }
+
+        $parameters = [];
+        $data       = '';
+
+        foreach ($column['fields'] as $field) {
+            foreach ($field['parameters'] as $parameter) {
+                if ($parameter instanceof DateTimeImmutable) {
+                    $parameter = (new DateTime())->diff($parameter)->format('%R%a') . ' days';
+                }
+                $parameters[] = $parameter;
+            }
+
+            if ($field['name'] !== '') {
+                $fieldFaker = $faker;
+
+                if (preg_match('~[\\\\/]Locales[\\\\/]([^\\\\/]+)~', $field['name'], $matches)) {
+                    $fieldFaker = Factory::create($matches[1]);
+                }
+
+                $data = $this->getData($column, $fieldFaker, $keyC, $uniqueKey, $uniqueColumns, $field, $parameters);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param Column                     $column
+     * @param array<string, list<mixed>> $uniqueColumns
+     * @param Field|null                 $field
+     * @param list<mixed>                $parameters
+     */
+    private function getData(array $column, Generator $faker, string $keyC, string $uniqueKey, array &$uniqueColumns, ?array $field = null, array $parameters = []): mixed
     {
         $generate = function () use ($column, $faker, $field, $parameters): mixed {
             if ($column['nullable'] && mt_rand(0, 1)) {
                 return null;
             }
 
-            if (!empty($field)) {
+            if ($field !== null) {
                 return $faker->{$field['nameFaker']}(...$parameters);
             }
 

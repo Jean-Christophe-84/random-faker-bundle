@@ -15,8 +15,15 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
 
+/**
+ * @phpstan-type Field array{name: string, nameFaker: string, parameters: array<array-key, mixed>}
+ * @phpstan-type FixtureConfig array{records: int, order: int|null, fields: array<string, array<int, Field>>}
+ */
 class FixtureHelper
 {
+    /** @var array<string, FixtureConfig> */
+    private array $configs = [];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly string $locale,
@@ -25,29 +32,17 @@ class FixtureHelper
 
     public function camelToSnakeCase(string $input): string
     {
-        return strtolower(preg_replace('/(?<=[a-z0-9])([A-Z])/', '_$1', $input));
+        return strtolower((string) preg_replace('/(?<=[a-z0-9])([A-Z])/', '_$1', $input));
     }
 
+    /**
+     * @param ReflectionClass<object> $reflectionClass
+     *
+     * @return array<int, Field>
+     */
     public function getFields(ReflectionClass $reflectionClass, string $fieldName): array
     {
-        $yamlFile = $this->getYamlFile($reflectionClass);
-
-        $data = Yaml::parseFile($yamlFile['newFilePath'], flags: Yaml::PARSE_DATETIME);
-
-        $dataFields = $data['fields'] ?? [];
-        $fields     = [];
-
-        if (array_key_exists($fieldName, $dataFields)) {
-            foreach ($dataFields[$fieldName] as $key => $value) {
-                $fields[] = [
-                    'name'       => $this->getNameFaker($key),
-                    'nameFaker'  => $key,
-                    'parameters' => $value['parameters'] ?? [],
-                ];
-            }
-        }
-
-        return $fields;
+        return $this->getFixtureConfig($reflectionClass)['fields'][$fieldName] ?? [];
     }
 
     /**
@@ -82,32 +77,31 @@ class FixtureHelper
         return $this->mappingToArray($metadata->getFieldMapping($fieldName));
     }
 
-    public function getNameFaker(string $name): false|string
+    public function getNameFaker(string $name): string
     {
         $finder = new Finder();
         $finder->files()
             ->in(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'Attribute')
             ->name('Faker' . ucfirst($name) . '.php');
 
-        $name = '';
+        $path = '';
 
         foreach ($finder as $file) {
-            $name = $file->getRealPath();
+            $path = (string) $file->getRealPath();
         }
 
-        return $name;
+        return $path;
     }
 
-    public function getOrder(ReflectionClass $reflectionClass): mixed
+    /**
+     * @param ReflectionClass<object> $reflectionClass
+     */
+    public function getOrder(ReflectionClass $reflectionClass): ?int
     {
-        $yamlFile = $this->getYamlFile($reflectionClass);
-
-        $data = Yaml::parseFile($yamlFile['newFilePath'], flags: Yaml::PARSE_DATETIME);
-
-        return $data['order'] ?? null;
+        return $this->getFixtureConfig($reflectionClass)['order'];
     }
 
-    public function getRandomFaker(string $columnType, ?int $length = null, ?int $precision = null)
+    public function getRandomFaker(string $columnType, ?int $length = null, ?int $precision = null): mixed
     {
         $faker = Factory::create($this->locale);
 
@@ -123,7 +117,7 @@ class FixtureHelper
                     return $faker->numberBetween(0, $length);
                 }
 
-                return $faker->numberBetween(-9223372036854775808, 9223372036854775807);
+                return $faker->numberBetween(PHP_INT_MIN, PHP_INT_MAX);
             case 'smallint':
                 if ($length) {
                     return $faker->numberBetween(0, $length);
@@ -164,7 +158,7 @@ class FixtureHelper
             case 'json':
                 return json_encode($faker->randomElement());
             case 'object':
-                return json_decode(json_encode($faker->randomElement()));
+                return json_decode((string) json_encode($faker->randomElement()));
             case 'binary':
                 return $faker->regexify('[01]{16}');
             case 'blob':
@@ -176,16 +170,18 @@ class FixtureHelper
         }
     }
 
-    public function getRecords(ReflectionClass $reflectionClass): mixed
+    /**
+     * @param ReflectionClass<object> $reflectionClass
+     */
+    public function getRecords(ReflectionClass $reflectionClass): int
     {
-        $yamlFile = $this->getYamlFile($reflectionClass);
-
-        $data = Yaml::parseFile($yamlFile['newFilePath'], flags: Yaml::PARSE_DATETIME);
-
-        return $data['records'] ?? 0;
+        return $this->getFixtureConfig($reflectionClass)['records'];
     }
 
-    public function getTotalNumberOfEntity(array $entities, string $entityName): ?int
+    /**
+     * @param iterable<array{name: string, records: int}> $entities
+     */
+    public function getTotalNumberOfEntity(iterable $entities, string $entityName): ?int
     {
         $records = null;
 
@@ -209,53 +205,65 @@ class FixtureHelper
         };
     }
 
+    /**
+     * @param ReflectionClass<object> $reflectionClass
+     *
+     * @return array{fileExists: bool, newFilePath: string}
+     */
     public function getYamlFile(ReflectionClass $reflectionClass): array
     {
         $originalFilePath = $reflectionClass->getFileName();
 
-        $filePathWithoutExt = pathinfo($originalFilePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($originalFilePath, PATHINFO_FILENAME);
+        if ($originalFilePath === false) {
+            return ['fileExists' => false, 'newFilePath' => ''];
+        }
 
-        $newExtension = '.yaml';
-
-        $newFilePath = $filePathWithoutExt . $newExtension;
+        $newFilePath = pathinfo($originalFilePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($originalFilePath, PATHINFO_FILENAME) . '.yaml';
 
         return ['fileExists' => file_exists($newFilePath), 'newFilePath' => $newFilePath];
     }
 
-    public function isAssociationNullable(ReflectionClass $reflectionClass, string $associationName, array $joinColumns): ?bool
+    /**
+     * @param ReflectionClass<object>    $reflectionClass
+     * @param list<array<string, mixed>> $joinColumns
+     */
+    public function isAssociationNullable(ReflectionClass $reflectionClass, string $associationName, array $joinColumns): bool
     {
-        if ($fields = $this->getFields($reflectionClass, $associationName)) {
-            foreach ($fields as $field) {
-                if (isset($field['nameFaker']) && $field['nameFaker'] == 'nullable') {
-                    return $field['parameters']['nullable'] ?? null;
-                }
+        foreach ($this->getFields($reflectionClass, $associationName) as $field) {
+            if ($field['nameFaker'] === 'nullable' && isset($field['parameters']['nullable'])) {
+                return (bool) $field['parameters']['nullable'];
             }
         }
 
         foreach ($joinColumns as $joinColumn) {
-            return $joinColumn['nullable'] ?? null;
-        }
-
-        return null;
-    }
-
-    public function isAssociationUnique(ReflectionClass $reflectionClass, string $associationName, array $joinColumns): ?bool
-    {
-        if ($fields = $this->getFields($reflectionClass, $associationName)) {
-            foreach ($fields as $field) {
-                if (isset($field['nameFaker']) && $field['nameFaker'] == 'unique') {
-                    return $field['parameters']['unique'] ?? false;
-                }
-            }
-        }
-
-        foreach ($joinColumns as $joinColumn) {
-            return $joinColumn['unique'] ?? false;
+            return (bool) ($joinColumn['nullable'] ?? false);
         }
 
         return false;
     }
 
+    /**
+     * @param ReflectionClass<object>    $reflectionClass
+     * @param list<array<string, mixed>> $joinColumns
+     */
+    public function isAssociationUnique(ReflectionClass $reflectionClass, string $associationName, array $joinColumns): bool
+    {
+        foreach ($this->getFields($reflectionClass, $associationName) as $field) {
+            if ($field['nameFaker'] === 'unique') {
+                return (bool) ($field['parameters']['unique'] ?? false);
+            }
+        }
+
+        foreach ($joinColumns as $joinColumn) {
+            return (bool) ($joinColumn['unique'] ?? false);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param class-string $className
+     */
     public function isGeneratedValue(string $className, string $propertyName): bool
     {
         $metadata = $this->entityManager->getClassMetadata($className);
@@ -277,7 +285,7 @@ class FixtureHelper
         $connection = $this->entityManager->getConnection();
         $platform   = $connection->getDatabasePlatform();
 
-        $quotedColumns = array_map(static fn (mixed $column): string => $platform->quoteSingleIdentifier((string) $column), $columns);
+        $quotedColumns = array_map(static fn (mixed $column): string => $platform->quoteSingleIdentifier(is_scalar($column) ? (string) $column : ''), $columns);
 
         $progressBar = new ProgressBar($output, count($datas));
         $progressBar->setFormat('debug');
@@ -358,5 +366,44 @@ class FixtureHelper
         }
 
         return is_int($type) ? $type : 0;
+    }
+
+    /**
+     * @param ReflectionClass<object> $reflectionClass
+     *
+     * @return FixtureConfig
+     */
+    private function getFixtureConfig(ReflectionClass $reflectionClass): array
+    {
+        $className = $reflectionClass->getName();
+
+        if (isset($this->configs[$className])) {
+            return $this->configs[$className];
+        }
+
+        $yamlFile = $this->getYamlFile($reflectionClass);
+        $data     = $yamlFile['fileExists'] ? Yaml::parseFile($yamlFile['newFilePath'], Yaml::PARSE_DATETIME) : [];
+        $data     = is_array($data) ? $data : [];
+
+        $fields = [];
+        foreach (is_array($data['fields'] ?? null) ? $data['fields'] : [] as $fieldName => $formatters) {
+            $fields[(string) $fieldName] = [];
+
+            foreach (is_array($formatters) ? $formatters : [] as $nameFaker => $options) {
+                $parameters = is_array($options) && is_array($options['parameters'] ?? null) ? $options['parameters'] : [];
+
+                $fields[(string) $fieldName][] = [
+                    'name'       => $this->getNameFaker((string) $nameFaker),
+                    'nameFaker'  => (string) $nameFaker,
+                    'parameters' => $parameters,
+                ];
+            }
+        }
+
+        return $this->configs[$className] = [
+            'records' => is_numeric($data['records'] ?? null) ? (int) $data['records'] : 0,
+            'order'   => is_numeric($data['order'] ?? null) ? (int) $data['order'] : null,
+            'fields'  => $fields,
+        ];
     }
 }

@@ -15,7 +15,7 @@ class RandomFakerExtension extends Extension
     {
         $config = $this->processConfiguration(new Configuration(), $configs);
 
-        $container->setParameter('random_faker.locale', $config['locale']);
+        $container->setParameter('random_faker.locale', is_string($config['locale'] ?? null) ? $config['locale'] : 'fr_FR');
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yml');
