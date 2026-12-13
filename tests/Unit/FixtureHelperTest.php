@@ -67,6 +67,12 @@ final class FixtureHelperTest extends TestCase
         self::assertSame([], $this->helper->getFields(new ReflectionClass(Book::class), 'publishedAt'));
     }
 
+    public function testLocaleSpecificFormatterTakesPrecedence(): void
+    {
+        self::assertStringContainsString('Locales' . DIRECTORY_SEPARATOR . 'fr_FR', $this->helper->getNameFaker('siret'));
+        self::assertStringContainsString('Locales' . DIRECTORY_SEPARATOR . 'fr_FR', $this->helper->getNameFaker('siren'));
+    }
+
     public function testUnknownFormatterHasNoAttributeFile(): void
     {
         self::assertSame('', $this->helper->getNameFaker('doesNotExist'));

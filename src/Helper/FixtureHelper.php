@@ -88,6 +88,10 @@ class FixtureHelper
 
         foreach ($finder as $file) {
             $path = (string) $file->getRealPath();
+
+            if (str_contains($path, DIRECTORY_SEPARATOR . 'Locales' . DIRECTORY_SEPARATOR)) {
+                break;
+            }
         }
 
         return $path;
