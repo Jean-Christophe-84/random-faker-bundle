@@ -115,8 +115,9 @@ Les formateurs propres à une locale (`src/Attribute/Locales/fr_FR` : `siret`, `
 Les issues et pull requests sont les bienvenues. Les outils de développement tournent dans Docker :
 
 ```bash
-make install   # dépendances
-make qa        # validation Composer, audit, PHP-CS-Fixer, Rector, PHPStan et PHPUnit
+make                    # liste des cibles
+make composer-install   # dépendances
+make qa                 # validation Composer, audit, PHP-CS-Fixer, Rector, PHPStan et PHPUnit
 ```
 
 Les tests utilisent SQLite par défaut. Pour MySQL ou PostgreSQL, définis `DATABASE_URL`.

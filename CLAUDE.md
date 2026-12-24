@@ -11,12 +11,15 @@ Symfony bundle (`jean-christophe-84/random-faker-bundle`) that fills a Doctrine 
 All tooling runs in Docker through the Makefile (`PHP ?= 8.4`, override with `make test PHP=8.1`):
 
 ```bash
-make install        # composer install
-make qa             # validate, normalize, audit, lint, cs, rector, stan, test (same checks as CI)
-make test           # PHPUnit
-make stan           # PHPStan level max on src + tests
-make cs / cs-fix    # PHP-CS-Fixer (@Symfony + aligned => and =)
-make rector / rector-fix
+make                     # list targets with their help text
+make composer-install    # composer install
+make qa                  # composer-validate, composer-normalize, composer-audit, lint, cs-list, rector-list, phpstan, test (same checks as CI)
+make test                # PHPUnit
+make phpstan             # PHPStan level max on src + tests
+make cs-list / cs        # PHP-CS-Fixer dry run / apply (@Symfony + aligned => and =)
+make rector-list / rector
+make composer-update / composer-update-patch   # dev vendors only, composer.json constraints untouched
+make composer-outdated[-minor|-patch|-major|-strict]
 ```
 
 Single test: `docker run --rm -t -u $(id -u):$(id -g) -v $PWD:/app -w /app php:8.4-cli php vendor/bin/phpunit --filter testName`.
