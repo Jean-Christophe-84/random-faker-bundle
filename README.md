@@ -20,7 +20,7 @@ Il lit le mapping Doctrine de tes entités : chaque colonne reçoit une valeur a
 
 | | Versions |
 |---|---|
-| PHP | 8.1 à 8.5 |
+| PHP | 8.1 à 8.6 |
 | Symfony | 5.4, 6.4, 7.4 et 8.x |
 | Doctrine ORM | 2.14+ et 3.x |
 | Bases de données | MySQL / MariaDB, PostgreSQL, SQLite |

@@ -53,6 +53,7 @@ jobs:
           - { php: '8.3', symfony: '7.4', orm: '3', database: sqlite }
           - { php: '8.4', symfony: '8', orm: '3', database: sqlite }
           - { php: '8.5', symfony: '8', orm: '3', database: sqlite }
+          - { php: '8.6', symfony: '8', orm: '3', database: sqlite }
           - { php: '8.1', symfony: '5.4', orm: '2', database: mysql }
           - { php: '8.1', symfony: '5.4', orm: '2', database: postgresql }
           - { php: '8.4', symfony: '8', orm: '3', database: mysql }

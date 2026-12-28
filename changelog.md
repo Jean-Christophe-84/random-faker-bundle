@@ -1,6 +1,10 @@
 Changelog RandomFakerBundle
 ===========================
 
+## Non publié
+
++ Compatibilité PHP 8.6, vérifiée par l'intégration continue
+
 ## 1.0.1 (2026-12-28)
 
 - Extension du composant DependencyInjection au lieu de celle de HttpKernel

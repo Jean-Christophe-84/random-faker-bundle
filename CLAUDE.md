@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Symfony bundle (`jean-christophe-84/random-faker-bundle`) that fills a Doctrine database with FakerPHP data via the `fixtures:random` command. Supports PHP 8.1–8.5, Symfony 5.4/6.4/7.4/8.x, Doctrine ORM 2.14+/3.x, DBAL 3/4, and MySQL/MariaDB, PostgreSQL, SQLite. Every change must stay compatible with this whole matrix (code is checked at PHP 8.1 level by PHPStan and Rector). Docs, changelog and commit messages are in French.
+Symfony bundle (`jean-christophe-84/random-faker-bundle`) that fills a Doctrine database with FakerPHP data via the `fixtures:random` command. Supports PHP 8.1–8.6, Symfony 5.4/6.4/7.4/8.x, Doctrine ORM 2.14+/3.x, DBAL 3/4, and MySQL/MariaDB, PostgreSQL, SQLite. Every change must stay compatible with this whole matrix (code is checked at PHP 8.1 level by PHPStan and Rector). Docs, changelog and commit messages are in French.
 
 ## Commands
 
