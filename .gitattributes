@@ -7,3 +7,4 @@
 /phpunit.dist.xml export-ignore
 /tests export-ignore
 /.github export-ignore
+/CLAUDE.md export-ignore

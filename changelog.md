@@ -1,6 +1,10 @@
 Changelog RandomFakerBundle
 ===========================
 
+## 1.0.1 (2026-12-28)
+
+- Extension du composant DependencyInjection au lieu de celle de HttpKernel
+
 ## 1.0.0 (2026-12-13)
 
 + Compatibilité PHP 8.1 à 8.5, Symfony 5.4, 6.4, 7.4 et 8.x, Doctrine ORM 2 et 3
